@@ -32,18 +32,21 @@ Puedes leerlo completo en [`herramientas/extraer-respaldo-completo.js`](../herra
    - Si Chrome muestra un aviso sobre pegar código, escribe `allow pasting`
      (o `permitir pegar`), pulsa Enter y vuelve a pegar el script.
 5. Espera a que aparezca **`[Teacher Hub] Resumen:`** con una tabla.
-   Se descargará el archivo `teacherhub-respaldo-completo-AAAA-MM-DD.json`.
-6. **Si no se descargó** (Claude Design puede bloquear descargas desde el prototipo):
-   escribe en la misma consola
-
-   ```
-   copy(window.__teacherHubRespaldo)
-   ```
-
-   Abre el Bloc de notas, pega (`Ctrl + V`) y guarda como
-   `teacherhub-respaldo-completo.json` con codificación **UTF-8**.
-7. Mueve el archivo a la carpeta `Teacher Hub` (junto a `teacherhub-backup.json`).
+   Se descargará **un solo archivo** `teacherhub-respaldo-completo-AAAA-MM-DD.zip`.
+6. **Si no se descargó**, escribe en la misma consola `__teacherHubDescargar()` y pulsa Enter.
+7. Mueve el `.zip` a la carpeta `Teacher Hub` y **no lo descomprimas encima de nada**.
    Git ya está configurado para **no** incluirlo en el repositorio.
+
+### Qué contiene el ZIP
+
+El respaldo se divide en archivos para no superar el límite de tamaño del navegador:
+
+- `manifiesto.json`: índice con cada archivo, de dónde salió (clave o base de datos) y su tamaño, más el resumen y los avisos.
+- `localStorage/tl2.json`: el estado completo, copia **exacta**.
+- `localStorage/tl2-secciones/*.json`: el mismo estado, un archivo por sección (students, tasks, notes…).
+- `localStorage/tl2f/`: los archivos pequeños guardados en localStorage.
+- `indexedDB/tl2db/kv/` y `indexedDB/tl2files/f/`: los registros en `.json` y los PDF/imágenes/audios **byte a byte**.
+  Si un registro tenía un archivo dentro, el `.json` lo señala con `{"$archivo": "ruta"}`.
 
 ## Cómo comprobar que está completo
 
@@ -54,7 +57,7 @@ Anota los números de la tabla **Resumen** y compáralos con lo que ves en la ap
 | `secciones` | Secciones de datos guardadas (debería ser bastante más que 7) |
 | `estudiantes`, `clases`, `scripts`, `eventos` | Deben coincidir con la app (tu respaldo parcial tenía 17 / 4 / 1 / 5) |
 | `tareas`, `notas`, `usuarios` | Lo que faltaba en el respaldo parcial |
-| `archivosLocalStorage`, `registrosTl2db`, `archivosTl2files` | Adjuntos y PDF guardados |
+| `archivosEnZip`, `megabytes` | Cuántos archivos y cuánto ocupa el respaldo |
 
 Si aparece en amarillo **"La copia en IndexedDB es MÁS RECIENTE…"**, no es un error:
 indica que el navegador se quedó sin espacio en algún momento y el prototipo guardó
