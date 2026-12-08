@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { iniciarPuente, type EstadoSync } from './bridge';
-import { vigilarIdentidad } from './identidad';
+import { vigilarIdentidad, type Ranura } from './identidad';
+import Editor from './Editor';
 import { Logotipo } from '../App';
 import type { Nube } from './store';
 
@@ -11,7 +12,10 @@ export default function LegacyApp({ nube, onSalir }: { nube: Nube; onSalir: () =
   const [listo, setListo] = useState(false);
   const [fallo, setFallo] = useState('');
   const [sync, setSync] = useState<EstadoSync>('ok');
+  const [editando, setEditando] = useState(false);
+  const [ranura, setRanura] = useState<Ranura | null>(null);
   const puente = useRef<Awaited<ReturnType<typeof iniciarPuente>> | null>(null);
+  const control = useRef<ReturnType<typeof vigilarIdentidad> | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -20,15 +24,32 @@ export default function LegacyApp({ nube, onSalir }: { nube: Nube; onSalir: () =
       onLogout: async () => { await puente.current?.flush(); await onSalir(); },
     }).then((p) => { puente.current = p; if (vivo) setListo(true); })
       .catch((e) => vivo && setFallo(String(e?.message ?? e)));
-    return () => { vivo = false; };
+    return () => { vivo = false; control.current?.detener(); };
   }, [nube, onSalir]);
 
   if (fallo) return <div className="lg-wrap"><div className="lg-card"><h1>No se pudieron cargar tus datos</h1><p className="err">{fallo}</p><button className="btn" onClick={() => location.reload()}>Reintentar</button></div></div>;
   if (!listo) return <div className="lg-wrap"><div className="lg-card"><Logotipo /><p>Cargando ProfesELE…</p></div></div>;
+
+  const alternar = () => { const si = !editando; setEditando(si); control.current?.editar(si); };
   return (
     <>
       <iframe className="legacy" src="/legacy/Main.dc.html" title="ProfesELE"
-        onLoad={(e) => { const d = e.currentTarget.contentDocument; if (d) vigilarIdentidad(d, () => puente.current?.cfg()); }} />
+        onLoad={(e) => {
+          const d = e.currentTarget.contentDocument; if (!d) return;
+          control.current?.detener();
+          control.current = vigilarIdentidad(d, { cfg: () => puente.current?.cfg(), identidad: () => puente.current?.identidad() || {}, onEditar: setRanura });
+          if (editando) control.current.editar(true);
+        }} />
+      <button className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
+        title={editando ? 'Terminar de personalizar' : 'Personalizar imágenes y nombre'}>
+        {editando ? '✓ Terminar' : '✏️ Personalizar'}
+      </button>
+      {editando && !ranura && <div className="pe-aviso">Pulsa un lápiz ✏️ para cambiar esa imagen o texto</div>}
+      {ranura && puente.current && (
+        <Editor ranura={ranura} identidad={puente.current.identidad()}
+          onGuardar={async (n) => { await puente.current!.guardarIdentidad(n); control.current?.refrescar(); }}
+          onCerrar={() => setRanura(null)} />
+      )}
       <div className={`sync sync-${sync}`} role="status" aria-live="polite">{TEXTO[sync]}</div>
     </>
   );

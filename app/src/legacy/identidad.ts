@@ -1,48 +1,199 @@
-// Identidad visual por cuenta (Etapa A).
-// La cuenta con `cfg.marca === 'laury'` ve la app original exactamente como siempre.
-// Cualquier otra cuenta ve la identidad neutra de ProfesELE: sin el logo, el gato astronauta,
-// los banners ni las ilustraciones personales de La Profe Laury, y con su propio nombre público.
+// Identidad visual por cuenta.
+// - La cuenta con `cfg.marca === 'laury'` ve la app original tal cual (salvo lo que ella misma personalice).
+// - Cualquier otra cuenta parte de la identidad neutra de ProfesELE: sin el logo, el gato astronauta,
+//   los banners ni las ilustraciones personales de La Profe Laury, y con su propio nombre público.
+// - Cada cuenta puede reemplazar, ajustar u ocultar cada imagen y cambiar su nombre de marca
+//   (sección `identidad` en la nube, solo suya). Los lápices aparecen en el modo «Personalizar».
 // No modifica legacy/: actúa sobre el documento del iframe y se puede retirar quitando la llamada.
 
 export type CfgVisual = { marca?: string; pub?: string; name?: string };
+export type AjusteImg = { url?: string; oculto?: boolean; ajuste?: 'cover' | 'contain'; pos?: string };
+export type Identidad = { imgs?: Record<string, AjusteImg>; textos?: { nombre?: string } };
+export type Ranura =
+  | { tipo: 'img'; clave: string; etiqueta: string; actual: string; forma: 'img' | 'avatar' }
+  | { tipo: 'texto'; clave: 'nombre'; etiqueta: string; valor: string };
 
 /** Imágenes personales de La Profe Laury dentro de legacy/assets (por fragmento del nombre). */
 const PERSONALES = ['efe73419', 'dfd31e02', '8eeaf0fe', '4812b0ea', '7b368d87', 'f49ba286', 'b9a1f859', 'a205e88c', 'cf379f68', 'bad37b7e', '/_blob/'];
 const LOGO = '527617ff';
-const LOGO_NEUTRO = '/brand/profesele.svg';
+export const LOGO_NEUTRO = '/brand/profesele.svg';
 const MARCA_PERSONAL = 'La Profe Laury';
 
-const CSS = PERSONALES.map((p) => `img[src*="${p}"]{display:none!important}[style*="${p}"]{background-image:none!important}`).join('')
+const ETIQUETAS: Record<string, string> = {
+  [LOGO]: 'Logo', efe73419: 'Gato astronauta', dfd31e02: 'Ilustración de acceso', '8eeaf0fe': 'Ilustración de «Hoy tienes»',
+  '4812b0ea': 'Banner de frase', '7b368d87': 'Ilustración de lista vacía', f49ba286: 'Ilustración', b9a1f859: 'Ilustración del panel',
+  a205e88c: 'Banner de Aula', cf379f68: 'Banner', 'blob-aaa026c5': 'Banner de Inicio', avatar: 'Foto del menú',
+};
+
+const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!important}`).join('')
   + '.pl{background-image:none!important}';
+const CSS_EDITOR = `.pe-oculta{display:none!important}
+html.pe-editando .pe-oculta{display:revert!important;opacity:.35;outline:2px dashed #2a6f7f}
+#pe-lapices{position:fixed;inset:0;pointer-events:none;z-index:2147483647}
+#pe-lapices button{position:fixed;pointer-events:auto;width:28px;height:28px;border-radius:50%;border:2px solid #2a6f7f;background:#fff;color:#2a6f7f;font-size:14px;line-height:1;cursor:pointer;box-shadow:0 2px 8px #0003;padding:0;display:flex;align-items:center;justify-content:center}
+#pe-lapices button:hover{background:#2a6f7f;color:#fff}`;
 
 export const esCuentaLaury = (c: CfgVisual | undefined) => c?.marca === 'laury';
 
-/** Aplica la identidad neutra al documento del iframe mientras la cuenta no sea la de Laury. */
-export function vigilarIdentidad(doc: Document, cfg: () => CfgVisual | undefined) {
-  let estilo: HTMLStyleElement | null = null;
-  const nombre = () => { const c = cfg(); return (c?.pub || c?.name || '').trim() || 'tu profe'; };
+/** Clave estable de una imagen de la app original a partir de su dirección. */
+function claveDe(src: string | null): string | null {
+  if (!src) return null;
+  let m = src.match(/assets\/([0-9a-f]{8})/);
+  if (m) return m[1];
+  m = src.match(/_blob\/([0-9a-z]{8})/i);
+  return m ? 'blob-' + m[1] : null;
+}
+const esPersonal = (clave: string, orig: string) => PERSONALES.some((p) => orig.includes(p)) || clave.startsWith('blob-');
+export const etiquetaDe = (clave: string) => ETIQUETAS[clave] || (clave.startsWith('blob-') ? 'Banner de sección' : 'Imagen');
 
-  const aplicar = () => {
-    const neutro = !esCuentaLaury(cfg());
-    doc.documentElement.classList.toggle('pe-neutro', neutro);
-    if (!neutro) { estilo?.remove(); estilo = null; return; }
-    if (!estilo) { estilo = doc.createElement('style'); estilo.textContent = CSS; doc.head.appendChild(estilo); }
-    for (const img of doc.querySelectorAll<HTMLImageElement>(`img[src*="${LOGO}"]`)) { img.src = LOGO_NEUTRO; img.alt = 'ProfesELE'; }
-    // Avatar de la barra de sesión: la plantilla original tiene una «L» fija.
-    const c = cfg(), ini = ((c?.name || c?.pub || '').trim()[0] || 'P').toUpperCase();
-    for (const av of doc.querySelectorAll('.ses-t .av')) if (av.textContent === 'L' && ini !== 'L') av.textContent = ini;
-    if (!doc.body) return;
-    const recorrer = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-    for (let n = recorrer.nextNode(); n; n = recorrer.nextNode()) {
-      if (n.nodeValue?.includes(MARCA_PERSONAL)) n.nodeValue = n.nodeValue.split(MARCA_PERSONAL).join(nombre());
-    }
+type Opciones = { cfg: () => CfgVisual | undefined; identidad: () => Identidad; onEditar: (r: Ranura) => void };
+
+/** Aplica la identidad de la cuenta al documento del iframe y gestiona los lápices de edición. */
+export function vigilarIdentidad(doc: Document, op: Opciones) {
+  let estiloNeutro: HTMLStyleElement | null = null;
+  let editando = false;
+  const textosOrig = new WeakMap<Text, { orig: string; puesto: string }>();
+
+  const base = doc.createElement('style'); base.textContent = CSS_EDITOR; doc.head.appendChild(base);
+  const capa = doc.createElement('div'); capa.id = 'pe-lapices'; doc.documentElement.appendChild(capa);
+
+  const marca = () => {
+    const c = op.cfg(), propio = op.identidad().textos?.nombre?.trim();
+    if (propio) return propio;
+    return esCuentaLaury(c) ? MARCA_PERSONAL : (c?.pub || c?.name || '').trim() || 'tu profe';
   };
 
-  let pendiente = 0;
-  const obs = new MutationObserver(() => { if (!pendiente) pendiente = requestAnimationFrame(() => { pendiente = 0; aplicar(); }); });
+  const aplicar = () => {
+    obs.disconnect();
+    try { aplicarYa(); } finally { observar(); }
+  };
+
+  const aplicarYa = () => {
+    const c = op.cfg(), neutro = !esCuentaLaury(c), id = op.identidad(), imgs = id.imgs || {};
+    doc.documentElement.classList.toggle('pe-neutro', neutro);
+    doc.documentElement.classList.toggle('pe-editando', editando);
+    if (neutro && !estiloNeutro) { estiloNeutro = doc.createElement('style'); estiloNeutro.textContent = CSS; doc.head.appendChild(estiloNeutro); }
+    if (!neutro && estiloNeutro) { estiloNeutro.remove(); estiloNeutro = null; }
+
+    for (const img of doc.querySelectorAll<HTMLImageElement>('img')) {
+      const actual = img.getAttribute('src');
+      if (img.dataset.peSet !== actual) { delete img.dataset.peSet; if (claveDe(actual)) img.dataset.peOrig = actual!; else delete img.dataset.peOrig; }
+      const orig = img.dataset.peOrig; if (!orig) continue;
+      const k = claveDe(orig)!; img.dataset.peClave = k;
+      const a = imgs[k];
+      let src = orig, ocultar = false;
+      if (a?.url) src = a.url;
+      else if (a?.oculto) ocultar = true;
+      else if (neutro && k === LOGO) src = LOGO_NEUTRO;
+      else if (neutro && esPersonal(k, orig)) ocultar = true;
+      if (actual !== src) { img.dataset.peSet = src; img.setAttribute('src', src); } else if (src !== orig) img.dataset.peSet = src;
+      if (k === LOGO && src !== orig) img.alt = 'Logo';
+      if (a?.url) { img.style.objectFit = a.ajuste || 'cover'; img.style.objectPosition = a.pos || '50% 50%'; img.dataset.peAj = '1'; }
+      else if (img.dataset.peAj) { img.style.objectFit = ''; img.style.objectPosition = ''; delete img.dataset.peAj; }
+      img.classList.toggle('pe-oculta', ocultar);
+      // Fondo difuminado de los banners (variable --bi en el contenedor).
+      const cont = img.parentElement?.closest<HTMLElement>('[style*="--bi"]');
+      if (cont) {
+        if (a?.url || ocultar) { cont.style.setProperty('--bi', a?.url ? `url("${a.url}")` : 'none'); cont.dataset.peBi = '1'; }
+        else if (cont.dataset.peBi) { cont.style.setProperty('--bi', `url(${orig})`); delete cont.dataset.peBi; }
+      }
+    }
+
+    // Avatar de la barra de sesión: la plantilla original tiene una «L» fija.
+    const ini = ((c?.name || c?.pub || '').trim()[0] || 'P').toUpperCase(), av = imgs.avatar;
+    for (const el of doc.querySelectorAll<HTMLElement>('.ses-t .av')) {
+      el.dataset.peClave = 'avatar';
+      if (!el.dataset.peIni) el.dataset.peIni = el.textContent || '';
+      if (av?.url && !av.oculto) {
+        el.style.background = `url("${av.url}") ${av.pos || '50% 50%'}/${av.ajuste || 'cover'} no-repeat #fff`;
+        if (el.textContent) el.textContent = '';
+      } else {
+        el.style.background = '';
+        const t = neutro && el.dataset.peIni === 'L' ? ini : el.dataset.peIni;
+        if (el.textContent !== t) el.textContent = t;
+      }
+    }
+
+    // Nombre de marca en los textos («La Profe Laury» → nombre propio).
+    if (doc.body) {
+      const nombre = marca(), recorrer = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+      for (let n = recorrer.nextNode() as Text | null; n; n = recorrer.nextNode() as Text | null) {
+        let r = textosOrig.get(n);
+        if (r && n.nodeValue !== r.puesto) { r = undefined; textosOrig.delete(n); }
+        if (!r) { if (!n.nodeValue?.includes(MARCA_PERSONAL)) continue; r = { orig: n.nodeValue, puesto: n.nodeValue }; textosOrig.set(n, r); }
+        const v = r.orig.split(MARCA_PERSONAL).join(nombre);
+        if (n.nodeValue !== v) n.nodeValue = v;
+        r.puesto = v;
+        n.parentElement?.setAttribute('data-pe-texto', 'nombre');
+      }
+    }
+    if (editando) colocarLapices();
+  };
+
+  // ---- Lápices ----
+  const colocarLapices = () => {
+    const objetivos: { el: Element; r: Ranura }[] = [];
+    const vistos = new Set<string>();
+    for (const el of doc.querySelectorAll<HTMLElement>('[data-pe-clave]')) {
+      const k = el.dataset.peClave!;
+      const forma = el.tagName === 'IMG' ? 'img' : 'avatar';
+      objetivos.push({ el, r: { tipo: 'img', clave: k, etiqueta: etiquetaDe(k), actual: el.tagName === 'IMG' && !el.classList.contains('pe-oculta') ? el.getAttribute('src') || '' : '', forma } });
+    }
+    for (const el of doc.querySelectorAll('[data-pe-texto]')) {
+      objetivos.push({ el, r: { tipo: 'texto', clave: 'nombre', etiqueta: 'Nombre de tu marca', valor: marca() } });
+    }
+    const vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
+    let i = 0;
+    for (const { el, r } of objetivos) {
+      const b = el.getBoundingClientRect();
+      if (b.width < 8 || b.height < 8 || b.bottom < 0 || b.top > vh || b.right < 0 || b.left > vw) continue;
+      const pos = `${Math.round(b.left)},${Math.round(b.top)}`;
+      if (vistos.has(pos)) continue; vistos.add(pos);
+      let btn = capa.children[i] as HTMLButtonElement | undefined;
+      if (!btn) { btn = doc.createElement('button'); btn.type = 'button'; btn.textContent = '✏️'; capa.appendChild(btn); }
+      btn.style.left = Math.min(vw - 32, Math.max(2, b.right - 30)) + 'px';
+      btn.style.top = Math.max(2, b.top + 2) + 'px';
+      btn.title = 'Editar: ' + r.etiqueta;
+      btn.setAttribute('aria-label', btn.title);
+      btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); op.onEditar(r); };
+      i++;
+    }
+    while (capa.children.length > i) capa.lastElementChild!.remove();
+  };
+
+  let pendiente = 0, intervalo = 0;
+  const programar = () => { if (!pendiente) pendiente = requestAnimationFrame(() => { pendiente = 0; aplicar(); }); };
+  const obs = new MutationObserver((muts) => { if (muts.some((m) => !capa.contains(m.target))) programar(); });
+  const observar = () => obs.observe(doc.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['src'] });
+  const alMover = () => { if (editando) colocarLapices(); };
+  doc.addEventListener('scroll', alMover, true);
+  doc.defaultView?.addEventListener('resize', alMover);
   aplicar();
-  obs.observe(doc.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['src'] });
-  return () => obs.disconnect();
+
+  return {
+    refrescar: aplicar,
+    editar(si: boolean) {
+      editando = si;
+      window.clearInterval(intervalo);
+      if (si) intervalo = window.setInterval(alMover, 400); else capa.replaceChildren();
+      aplicar();
+    },
+    detener() { obs.disconnect(); window.clearInterval(intervalo); capa.remove(); base.remove(); estiloNeutro?.remove(); },
+  };
+}
+
+/** Reduce una imagen subida a un tamaño razonable (máx. 1600 px) y la devuelve como data URL. */
+export async function prepararImagen(f: File, max = 1600): Promise<string> {
+  const url = URL.createObjectURL(f);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    const webp = c.toDataURL('image/webp', 0.85);
+    return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png');
+  } finally { URL.revokeObjectURL(url); }
 }
 
 /** Zona horaria del navegador con el formato de la app original, p. ej. «(GMT+1) Madrid». */

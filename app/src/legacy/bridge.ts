@@ -1,5 +1,5 @@
 import type { Nube } from './store';
-import { zonaHorariaLocal, type CfgVisual } from './identidad';
+import { zonaHorariaLocal, type CfgVisual, type Identidad } from './identidad';
 
 /** Estado de sincronización que muestra la interfaz. */
 export type EstadoSync = 'ok' | 'pendiente' | 'guardando' | 'error';
@@ -23,7 +23,7 @@ const claves = async (nombre: string, almacen: string) => {
 };
 
 /** Secciones que no se entregan a la app (se conservan solo en la nube). */
-const SOLO_NUBE = new Set(['_recuperados_ls']);
+const SOLO_NUBE = new Set(['_recuperados_ls', 'identidad']);
 
 /**
  * Prepara la caché local con el estado de la nube y expone window.thBridge,
@@ -50,6 +50,8 @@ export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: Estado
   for (const [k, v] of Object.entries(secciones)) if (!SOLO_NUBE.has(k)) estado[k] = v;
 
   let cfgActual = estado.cfg as CfgVisual & { theme?: string; tz?: string } | undefined;
+  // Personalización visual de esta cuenta (imágenes y textos propios). Solo vive en la nube.
+  let identidad = (secciones.identidad && typeof secciones.identidad === 'object' ? secciones.identidad : {}) as Identidad;
 
   // La sesión de la app original: la profesora (las contraseñas antiguas no se usan).
   const users = Array.isArray(estado.users) ? (estado.users as { id: string; role: string }[]) : [];
@@ -108,6 +110,14 @@ export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: Estado
     cfg() { return cfgActual; },
     /** Valores por defecto para la app original: tema y zona horaria propios, nunca los de otra cuenta. */
     cfgBase() { return { tz: cfgActual?.tz || zonaHorariaLocal(), theme: cfgActual?.theme || 'profesele' }; },
+    /** Personalización visual de la cuenta. */
+    identidad() { return identidad; },
+    async guardarIdentidad(nueva: Identidad) {
+      const json = JSON.stringify(nueva);
+      opciones.onEstado('guardando');
+      try { await nube.guardarSecciones({ identidad: json }); } catch (e) { opciones.onEstado('error', String((e as Error)?.message ?? e)); throw e; }
+      identidad = nueva; ultimo.identidad = json; opciones.onEstado(pendiente ? 'pendiente' : 'ok');
+    },
     /** Espera a que no quede nada por guardar (para cerrar sesión sin perder cambios). */
     async flush() { window.clearTimeout(temporizador); await vaciar(); await Promise.allSettled([...subidas]); },
   };

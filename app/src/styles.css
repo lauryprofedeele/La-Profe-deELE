@@ -25,3 +25,23 @@ code { background: #e4eff1; padding: 1px 6px; border-radius: 6px; }
 .sync { position: fixed; right: 12px; bottom: 12px; z-index: 10; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #ffffffd9; color: var(--ink); box-shadow: 0 2px 8px #163a4226; pointer-events: none; }
 .sync-ok { opacity: .55; }
 .sync-error { background: #fde7e5; color: #b3261e; opacity: 1; }
+
+/* Personalización (lápices) */
+.pe-boton { position: fixed; right: 12px; bottom: 44px; z-index: 11; font: inherit; font-size: 13px; font-weight: 800; border: 2px solid var(--pr); background: #fff; color: var(--pr); border-radius: 999px; padding: 6px 14px; cursor: pointer; box-shadow: 0 2px 8px #163a4226; opacity: .85; }
+.pe-boton:hover, .pe-boton.pe-activo { opacity: 1; background: var(--pr); color: #fff; }
+.pe-aviso { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 11; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px; pointer-events: none; }
+.pe-fondo { position: fixed; inset: 0; z-index: 20; background: #163a4280; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pe-ventana { background: #fff; color: var(--ink); border-radius: 18px; padding: 20px; width: min(460px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 10px 40px #0004; display: flex; flex-direction: column; gap: 12px; }
+.pe-ventana h2 { margin: 0; font-size: 18px; }
+.pe-previa { aspect-ratio: 16 / 9; border-radius: 12px; background: repeating-conic-gradient(#eef3f4 0 25%, #fff 0 50%) 0 0 / 16px 16px; border: 1px solid #d5e2e5; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #6b8088; }
+.pe-previa img { width: 100%; height: 100%; display: block; }
+.pe-previa.pe-redonda { width: 140px; aspect-ratio: 1; border-radius: 50%; margin: 0 auto; }
+.pe-subir { text-align: center; display: inline-flex; align-items: center; justify-content: center; }
+.pe-ajustes { display: flex; flex-direction: column; gap: 8px; }
+.pe-campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; }
+.pe-campo input[type=text], .pe-campo input:not([type]), .pe-campo select { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid #c8d7da; border-radius: 10px; }
+.pe-nota { font-size: 12px; color: #6b8088; margin: 0; }
+.pe-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.pe-botones .btn { padding: 8px 16px; min-height: 38px; font-size: 14px; }
+.btn.sec { background: #eef3f4; color: var(--ink); }
+.btn.sec:hover { background: #dde8ea; }
