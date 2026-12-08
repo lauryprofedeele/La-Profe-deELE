@@ -49,6 +49,14 @@ const PARCHES = [
   // Se regeneran bajo demanda desde el PDF guardado (caché local o nube), igual que al restaurar una versión.
   [`big(cid,i){const k=cid+':'+i;`, `big(cid,i){this.thLoad(cid);const k=cid+':'+i;`],
   [`cv(c){const t=`, `thLoad(cid){const R=(this.state.sreg||{})[cid];if(!cid||this.TH[cid]||!R||!R.vid)return;const P=this.THP||(this.THP={}),p0=P[cid];if(p0===1||(p0&&(p0.n>=4||Date.now()<p0.t)))return;P[cid]=1;const no=()=>{const n=((p0&&p0.n)||0)+1;P[cid]={n,t:Date.now()+3000*n};if(n<4)setTimeout(()=>this.setState({tick:Date.now()}),3000*n+50)};(async()=>{try{const buf=await this.pdfGet('pdf:'+R.vid);if(!buf){no();return}const t=await this.pdfProc(buf),sr=R.src;if(sr&&sr.length){const bl=this.slBlank();t.th=sr.map(x=>x===-1?bl.th:t.th[x]);t.fp=sr.map(x=>x===-1?{t:'',g:'f'.repeat(384),b:1}:t.fp[x]);t.tn=sr.map(x=>x===-1?bl.tn:t.tn[x])}delete P[cid];if(!this.TH[cid]&&((this.state.sreg||{})[cid]||{}).vid===R.vid){this.TH[cid]=t;this.setState({tick:Date.now()})}}catch(e){this.THE=e;no()}})()}\ncv(c){this.thLoad(c.id);const t=`],
+  // Scripts: el registro nuevo de una diapositiva usaba un id derivado de su posición («…|1|0|teacher|n1»).
+  // Tras insertar diapositivas, ese id podía coincidir con el de otra y su script se sobrescribía.
+  // Ahora, si el id base está ocupado, se usa uno único (estable hasta que se crea el registro).
+  [`id:(i0=>(this.state.nts||[]).some(x=>x.id===i0)?i0+'|n'+sl:i0)(this.nbpId(sid,fl,sec,sl,su,role))`,
+    `id:(i0=>{const N=this.state.nts||[];if(!N.some(x=>x.id===i0))return i0;const C=this._vid||(this._vid={}),k=i0+'#'+sl;let v=C[k];if(!v||N.some(x=>x.id===v))v=C[k]=i0+'|u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);return v})(this.nbpId(sid,fl,sec,sl,su,role))`],
+  // Nombre de cada diapositiva: ya se podía cambiar pulsando el título; se añade un lápiz visible.
+  [`hCls:canRen?'ren':'',hTip:canRen?'Clic para cambiar el nombre de la hoja':''`, `canRen,hCls:canRen?'ren':'',hTip:canRen?(xs?'Clic para cambiar el nombre de la hoja':'Clic para cambiar el nombre de la diapositiva'):''`],
+  [`onClick="{{scr.nu.bk.sx.start}}">Script · {{scr.nu.bk.sx.title}}</h2>`, `onClick="{{scr.nu.bk.sx.start}}">Script · {{scr.nu.bk.sx.title}}</h2><sc-if value="{{scr.nu.bk.sx.canRen}}"><button type="button" class="vb-ic" title="Cambiar el nombre" aria-label="Cambiar el nombre" onClick="{{scr.nu.bk.sx.start}}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></button></sc-if>`],
   [String.raw`const txt='La Profe Laury — Teacher Hub\nUsuario: '`, String.raw`const txt=((this.state.cfg||{}).marca==='laury'?'La Profe Laury — Teacher Hub':'ProfesELE')+'\nUsuario: '`],
 ];
 
