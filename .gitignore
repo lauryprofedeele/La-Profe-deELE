@@ -24,3 +24,4 @@ Desktop.ini
 # Generado desde legacy/ por app/scripts/preparar-legacy.mjs
 app/public/legacy/
 *.tsbuildinfo
+.wrangler/

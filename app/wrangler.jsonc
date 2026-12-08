@@ -1,0 +1,11 @@
+// Cloudflare Workers (solo archivos estáticos) para ProfesELE.
+// Workers Builds: Root directory = app · Build command = npm run build · Deploy command = npx wrangler deploy
+{
+  "name": "profesele",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./dist",
+    // Sirve las rutas tal cual (la app carga /legacy/Main.dc.html dentro de un iframe).
+    "html_handling": "none"
+  }
+}
