@@ -6,8 +6,8 @@ Plataforma para profesores de español como lengua extranjera. Marca personal: *
   y se ejecuta dentro del contenedor React (Etapa A).
 - **Datos, acceso y archivos:** Supabase. Cada profesor tiene su cuenta y sus datos aislados
   por `teacher_id` con RLS (`supabase/migrations/`).
-- **Alojamiento:** Cloudflare Workers con archivos estáticos (ver `docs/cloudflare-pages.md`); Vercel sigue activo
-  hasta verificar Cloudflare.
+- **Publicación:** Cloudflare Worker `profes` → https://profes.deele.workers.dev (ver `docs/publicacion.md`); Vercel queda solo como respaldo
+  temporal.
 
-Documentación: `docs/arquitectura.md`, `docs/base-limpia.md`, `docs/cloudflare-pages.md`.
+Documentación: `docs/arquitectura.md`, `docs/base-limpia.md`, `docs/publicacion.md`.
 Nunca subir claves secretas ni respaldos al repositorio.

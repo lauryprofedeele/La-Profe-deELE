@@ -1,4 +1,4 @@
-# Arquitectura de ProfesELE (React + Supabase + Cloudflare Pages)
+# Arquitectura de ProfesELE (React + Supabase + Cloudflare Workers)
 
 ## Principios
 - **Cero pérdida.** Todo el estado original se conserva tal cual (jsonb por sección), todos los binarios byte a byte en Storage y una copia exacta del respaldo en un bucket privado.

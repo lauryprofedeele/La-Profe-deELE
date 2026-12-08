@@ -25,3 +25,4 @@ Desktop.ini
 app/public/legacy/
 *.tsbuildinfo
 .wrangler/
+app/public/version.json

@@ -56,3 +56,8 @@ for (const [buscar, poner] of PARCHES) {
 }
 fs.writeFileSync(path.join(destino, 'Main.dc.html'), html);
 console.log(`legacy preparado: ${PARCHES.length} parches → app/public/legacy/`);
+
+// Versión publicada (para comprobar qué despliegue sirve cada dirección). Sin datos personales.
+const commit = process.env.WORKERS_CI_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || 'local';
+const entorno = process.env.WORKERS_CI ? 'cloudflare' : process.env.VERCEL ? 'vercel' : 'local';
+fs.writeFileSync(path.join(raiz, 'app', 'public', 'version.json'), JSON.stringify({ app: 'ProfesELE', commit: commit.slice(0, 7), entorno, compilado: new Date().toISOString() }));
