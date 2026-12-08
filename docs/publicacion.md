@@ -3,7 +3,7 @@
 | Entorno | Dirección | Papel |
 |---|---|---|
 | **Cloudflare Worker `profes`** | **https://profes.deele.workers.dev** | **Principal** (desarrollo y publicación) |
-| Cloudflare Worker `profesele` | https://profesele.deele.workers.dev | Respaldo congelado: ya no se actualiza (su nombre no coincide con `app/wrangler.jsonc`) |
+| Cloudflare Worker `profesele` | https://profesele.deele.workers.dev | Respaldo: sigue conectado al repositorio y también se actualiza con cada push hasta desconectarlo |
 | Vercel `la-profe-deele` | https://la-profe-deele.vercel.app | Respaldo temporal; se actualiza con cada push hasta desconectarlo |
 
 Motivo del cambio de Vercel: el plan Hobby es solo para uso personal o no comercial.
@@ -22,7 +22,7 @@ Cada push a `main` en `lauryprofedeele/La-Profe-deELE` → Workers Builds del Wo
 | Build variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clave publicable), `NODE_VERSION=22` |
 
 `app/wrangler.jsonc` define `name: "profes"`, compila antes de desplegar y publica `app/dist`.
-Cloudflare exige que ese `name` coincida con el Worker; si se renombra uno, hay que cambiar el otro.
+Workers Builds ajusta el nombre al Worker que compila, por eso `profesele` también se publica mientras siga conectado.
 Nunca poner la clave secreta de Supabase (`sb_secret_…`) en Cloudflare ni en el repositorio.
 
 `https://profes.deele.workers.dev/version.json` indica el commit y el entorno de la versión servida.
@@ -43,7 +43,7 @@ No hace falta para iniciar sesión con correo y contraseña.
 
 ## Retirar los respaldos (solo cuando se decida)
 
-- Worker `profesele`: Settings → Build → desconectar el repositorio (evita compilaciones fallidas).
+- Worker `profesele`: Settings → Build → desconectar el repositorio (deja de actualizarse; su última versión sigue publicada).
 - Vercel: proyecto `la-profe-deele` → Settings → Git → **Disconnect**; después, si se quiere, borrar el proyecto.
 
 ## Dominio propio (opcional, de pago aparte)
