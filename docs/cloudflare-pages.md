@@ -58,3 +58,20 @@ la misma base de datos, sin conflicto.
 
 Worker → Settings → **Domains & Routes** → Add → Custom domain. El HTTPS es automático y
 gratuito; solo se paga el registro del dominio (≈10 €/año).
+
+## Dirección definitiva: `https://profes.deele.workers.dev`
+
+Worker `profes` + subdominio de cuenta `deele`. Cloudflare exige que el `name` de
+`app/wrangler.jsonc` coincida con el Worker conectado; si no, la compilación falla
+(el despliegue anterior sigue sirviéndose). Transición sin cortes en la dirección actual:
+
+1. Crear un Worker nuevo `profes` conectado al mismo repositorio (raíz `app`, mismas
+   *Build variables*). Su primera compilación falla hasta el paso 2: es lo esperado.
+2. Fusionar la rama `worker-profes` en `main` (`name: "profes"`). Compila `profes`;
+   `profesele` deja de actualizarse pero sigue sirviendo su última versión.
+3. Comprobar `https://profes.<subdominio actual>.workers.dev`.
+4. Cambiar el subdominio de la cuenta a `deele` (Workers & Pages → Your subdomain → Change).
+   Afecta a todos los Workers de la cuenta: las direcciones `*.lauryprofedeele.workers.dev`
+   dejan de funcionar. Vercel sigue como respaldo.
+5. Comprobar `https://profes.deele.workers.dev`; después, desconectar Git del Worker
+   `profesele` (no borrarlo hasta que se decida).

@@ -1,7 +1,7 @@
 // Cloudflare Workers (solo archivos estáticos) para ProfesELE.
 // Workers Builds: Root directory = app · Deploy command = npx wrangler deploy
 {
-  "name": "profesele",
+  "name": "profes",
   "compatibility_date": "2026-12-08",
   // Wrangler compila la app antes de desplegar, aunque el panel no tenga "Build command".
   "build": {
