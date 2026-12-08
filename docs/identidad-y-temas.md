@@ -89,3 +89,14 @@ Limitaciones conocidas:
 ## 5. Pendiente de decidir por Laury
 - Logo definitivo de ProfesELE (hasta entonces, logotipo de texto).
 - Si el tema La Profe Laury queda solo para su cuenta o se ofrece una versión sin elementos personales.
+
+## 6. Entorno de pruebas (2026-12-08)
+
+- Proyecto Supabase separado **«ProfesELE Pruebas»** (`hqxyeqmfvnjqhbdezssb`, plan Free, 0 $), con el mismo
+  esquema (migraciones 0001–0003). Producción no contiene datos de prueba.
+- Profesor simulado `profe.prueba@profesele.test`; su contraseña está solo en `app/.env.pruebas-credenciales`
+  (ignorado por git). La configuración del cliente de pruebas está en `app/.env.pruebas.local` (ignorado).
+- Para verlo: `npm --prefix app run dev -- --mode pruebas` (o la configuración «profesele-pruebas» de
+  `.claude/launch.json`) y abrir http://localhost:5173. Nunca se publica.
+- Resultado: identidad neutra (logotipo ProfesELE, sin imágenes ni nombre de Laury, tema `profesele`,
+  sin `marca`), 36 secciones propias, 0 estudiantes; RLS rechaza escribir en otra cuenta (403).

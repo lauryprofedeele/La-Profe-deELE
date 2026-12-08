@@ -4,13 +4,40 @@
     {
       "name": "profesele",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "app", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "run",
+        "dev"
+      ],
       "port": 5173
     },
     {
       "name": "profesele-sin-nube",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "app", "run", "dev", "--", "--mode", "sinnube"],
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "run",
+        "dev",
+        "--",
+        "--mode",
+        "sinnube"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "profesele-pruebas",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "run",
+        "dev",
+        "--",
+        "--mode",
+        "pruebas"
+      ],
       "port": 5173
     }
   ]
