@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
@@ -136,7 +137,7 @@ if (!APLICAR) { console.log('\nSimulación terminada. Para importar: --apply (re
 // Credenciales SOLO en importador/.env.local (ignorado por Git):
 //   TH_SUPABASE_URL, TH_SUPABASE_SERVICE_ROLE_KEY, TH_TEACHER_EMAIL
 // La cuenta de la profesora debe existir ya en Supabase Auth (la crea ella, con su contraseña).
-const envFile = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '.env.local');
+const envFile = path.join(path.dirname(fileURLToPath(import.meta.url)), '.env.local');
 const ENV = { ...process.env };
 if (fs.existsSync(envFile)) for (const l of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) { const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(l); if (m) ENV[m[1]] = m[2].replace(/^["']|["']$/g, ''); }
 for (const k of ['TH_SUPABASE_URL', 'TH_SUPABASE_SERVICE_ROLE_KEY', 'TH_TEACHER_EMAIL']) if (!ENV[k]) { console.error(`Falta ${k} en importador/.env.local`); process.exit(2); }
