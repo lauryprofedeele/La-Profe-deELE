@@ -19,7 +19,7 @@ const PARCHES = [
   ['pWrite(json,ts){', `pWrite(json,ts){try{${B}&&${B}.saveState(json,ts)}catch(e){}`],
   // PDF de clases: subir al guardar; descargar de Storage si no están en caché local.
   ['pdfPut(key,buf){', `pdfPut(key,buf){try{${B}&&${B}.putFile('tl2db-kv',key,buf)}catch(e){}`],
-  ['pdfGet(key){', `pdfGet(key){return this._pdfGet0(key).then(r=>r||(${B}?${B}.getPdf(key):null)).catch(()=>null)}\n_pdfGet0(key){`],
+  ['pdfGet(key){', `pdfGet(key){return this._pdfGet0(key).then(r=>r||(${B}?${B}.getPdf(key).then(b=>b&&new Uint8Array(b).slice().buffer):null)).catch(()=>null)}\n_pdfGet0(key){`],
   // Adjuntos de tareas: subir al guardar; completar la caché local antes de cargarlos.
   ['async tkPut(id,blob){', `async tkPut(id,blob){try{${B}&&${B}.putFile('tl2files',id,blob)}catch(e){}`],
   ['async tkLoadAll(){', `async tkLoadAll(){try{${B}&&await ${B}.fillFiles()}catch(e){}`],
@@ -45,6 +45,10 @@ const PARCHES = [
   [`ini:D.photo?'':(D.name||'L')[0]`, `ini:D.photo?'':(D.name||'P')[0]`],
   [`cfgIni:CFG.photo?'':(CFG.name||'L')[0]`, `cfgIni:CFG.photo?'':(CFG.name||'P')[0]`],
   // Tarjeta de credenciales: marca de la plataforma salvo en la cuenta de Laury.
+  // Diapositivas: la app original solo las tenía en memoria y tras recargar pedía «Vuelve a cargar el PDF».
+  // Se regeneran bajo demanda desde el PDF guardado (caché local o nube), igual que al restaurar una versión.
+  [`big(cid,i){const k=cid+':'+i;`, `big(cid,i){this.thLoad(cid);const k=cid+':'+i;`],
+  [`cv(c){const t=`, `thLoad(cid){const R=(this.state.sreg||{})[cid];if(!cid||this.TH[cid]||!R||!R.vid)return;const P=this.THP||(this.THP={}),p0=P[cid];if(p0===1||(p0&&(p0.n>=4||Date.now()<p0.t)))return;P[cid]=1;const no=()=>{const n=((p0&&p0.n)||0)+1;P[cid]={n,t:Date.now()+3000*n};if(n<4)setTimeout(()=>this.setState({tick:Date.now()}),3000*n+50)};(async()=>{try{const buf=await this.pdfGet('pdf:'+R.vid);if(!buf){no();return}const t=await this.pdfProc(buf),sr=R.src;if(sr&&sr.length){const bl=this.slBlank();t.th=sr.map(x=>x===-1?bl.th:t.th[x]);t.fp=sr.map(x=>x===-1?{t:'',g:'f'.repeat(384),b:1}:t.fp[x]);t.tn=sr.map(x=>x===-1?bl.tn:t.tn[x])}delete P[cid];if(!this.TH[cid]&&((this.state.sreg||{})[cid]||{}).vid===R.vid){this.TH[cid]=t;this.setState({tick:Date.now()})}}catch(e){this.THE=e;no()}})()}\ncv(c){this.thLoad(c.id);const t=`],
   [String.raw`const txt='La Profe Laury — Teacher Hub\nUsuario: '`, String.raw`const txt=((this.state.cfg||{}).marca==='laury'?'La Profe Laury — Teacher Hub':'ProfesELE')+'\nUsuario: '`],
 ];
 
@@ -53,6 +57,18 @@ for (const [buscar, poner] of PARCHES) {
   const n = html.split(buscar).length - 1;
   if (n !== 1) { console.error(`Parche no aplicable (${n} coincidencias): ${buscar}`); process.exit(1); }
   html = html.replace(buscar, () => poner);
+}
+// pdf.js: la app lo importa con ruta relativa desde el motor (_runtime/support.js), así que el navegador
+// lo buscaba en /legacy/_runtime/assets/ (404) y nunca se generaban las diapositivas. Se resuelve
+// contra la dirección del documento. Aparece 3 veces (subir PDF, restaurar versión y ver PDF).
+const PDFJS = [
+  [`import('./assets/b5b015d483e18eaf81bb26daa3fe5384.js')`, `import(new URL('./assets/b5b015d483e18eaf81bb26daa3fe5384.js',document.baseURI).href)`],
+  [`workerSrc='./assets/5119df0fcfa75a4724cc7af6700a412c.js'`, `workerSrc=new URL('./assets/5119df0fcfa75a4724cc7af6700a412c.js',document.baseURI).href`],
+];
+for (const [buscar, poner] of PDFJS) {
+  const n = html.split(buscar).length - 1;
+  if (n !== 3) { console.error(`Parche pdf.js no aplicable (${n} coincidencias): ${buscar}`); process.exit(1); }
+  html = html.split(buscar).join(poner);
 }
 fs.writeFileSync(path.join(destino, 'Main.dc.html'), html);
 console.log(`legacy preparado: ${PARCHES.length} parches → app/public/legacy/`);
