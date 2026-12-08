@@ -1,0 +1,19 @@
+# Respaldos con datos personales de estudiantes: nunca al repositorio
+teacherhub-backup*.json
+*.backup.json
+backups/
+
+# Variables de entorno y secretos (Supabase, Vercel)
+.env
+.env.*
+!.env.example
+
+# Dependencias y compilados (fases siguientes)
+node_modules/
+dist/
+.vercel/
+
+# Sistema
+Thumbs.db
+Desktop.ini
+.DS_Store

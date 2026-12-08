@@ -1,0 +1,2 @@
+# La exportación original se guarda byte a byte, sin conversión de saltos de línea
+legacy/** -text
