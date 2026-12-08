@@ -1,0 +1,97 @@
+import type { Nube } from './store';
+
+/** Estado de sincronización que muestra la interfaz. */
+export type EstadoSync = 'ok' | 'pendiente' | 'guardando' | 'error';
+
+// ---- IndexedDB local de la app original (mismo origen que el iframe) ----
+const abrir = (nombre: string, almacen: string) => new Promise<IDBDatabase>((ok, ko) => {
+  const q = indexedDB.open(nombre, 1);
+  q.onupgradeneeded = () => { if (!q.result.objectStoreNames.contains(almacen)) q.result.createObjectStore(almacen); };
+  q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error);
+});
+const put = async (nombre: string, almacen: string, clave: string, valor: unknown) => {
+  const d = await abrir(nombre, almacen);
+  await new Promise<void>((ok, ko) => { const t = d.transaction(almacen, 'readwrite'); t.objectStore(almacen).put(valor, clave); t.oncomplete = () => ok(); t.onerror = () => ko(t.error); });
+  d.close();
+};
+const claves = async (nombre: string, almacen: string) => {
+  const d = await abrir(nombre, almacen);
+  const ks = await new Promise<IDBValidKey[]>((ok) => { const q = d.transaction(almacen).objectStore(almacen).getAllKeys(); q.onsuccess = () => ok(q.result); q.onerror = () => ok([]); });
+  d.close();
+  return new Set(ks.map(String));
+};
+
+/** Secciones que no se entregan a la app (se conservan solo en la nube). */
+const SOLO_NUBE = new Set(['_recuperados_ls']);
+
+/**
+ * Prepara la caché local con el estado de la nube y expone window.thBridge,
+ * que la copia parcheada de la app original usa para guardar.
+ */
+export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: EstadoSync, msg?: string) => void; onLogout: () => void }) {
+  const secciones = await nube.cargarSecciones();
+  const ultimo: Record<string, string> = {};
+  for (const [k, v] of Object.entries(secciones)) ultimo[k] = JSON.stringify(v);
+
+  const estado: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(secciones)) if (!SOLO_NUBE.has(k)) estado[k] = v;
+
+  // La sesión de la app original: la profesora (las contraseñas antiguas no se usan).
+  const users = Array.isArray(estado.users) ? (estado.users as { id: string; role: string }[]) : [];
+  const profe = users.find((u) => u.role === 'teacher');
+  if (profe) estado.auth = { uid: profe.id, role: 'teacher', at: Date.now() };
+
+  // La nube es la fuente de verdad: la caché local se reemplaza en cada inicio.
+  localStorage.removeItem('tl2');
+  localStorage.removeItem('tl2ts');
+  if (Object.keys(estado).length) await put('tl2db', 'kv', 'tl2', { ts: Date.now(), json: JSON.stringify(estado), lsOk: false });
+
+  // ---- Guardado del estado: solo secciones que cambiaron, con espera y reintento ----
+  let pendiente: string | null = null, temporizador = 0, ocupado = false, fallos = 0;
+  const vaciar = async () => {
+    if (ocupado || pendiente == null) return;
+    const json = pendiente; pendiente = null; ocupado = true;
+    try {
+      const s = JSON.parse(json) as Record<string, unknown>, cambios: Record<string, string> = {};
+      for (const [k, v] of Object.entries(s)) { const t = JSON.stringify(v); if (t !== undefined && ultimo[k] !== t) cambios[k] = t; }
+      if (Object.keys(cambios).length) { opciones.onEstado('guardando'); await nube.guardarSecciones(cambios); Object.assign(ultimo, cambios); }
+      fallos = 0; opciones.onEstado(pendiente ? 'pendiente' : 'ok');
+    } catch (e) {
+      fallos++; if (pendiente == null) pendiente = json;
+      opciones.onEstado('error', String((e as Error)?.message ?? e));
+      window.setTimeout(vaciar, Math.min(30000, 3000 * fallos));
+    } finally { ocupado = false; if (pendiente && !fallos) programar(); }
+  };
+  const programar = () => { window.clearTimeout(temporizador); temporizador = window.setTimeout(vaciar, 1500); };
+
+  const subidas = new Set<Promise<void>>();
+  const subir = (p: Promise<void>) => { subidas.add(p); p.catch((e) => opciones.onEstado('error', 'Archivo: ' + String(e?.message ?? e))).finally(() => subidas.delete(p)); };
+
+  const puente = {
+    saveState(json: string) { pendiente = json; opciones.onEstado('pendiente'); programar(); },
+    putFile(store: 'tl2files' | 'tl2db-kv', clave: string, datos: Blob | ArrayBuffer) {
+      subir(nube.subirArchivo(store, clave, datos instanceof Blob ? datos : new Blob([datos])));
+    },
+    async getPdf(clave: string) {
+      const b = await nube.bajarArchivo('tl2db-kv', clave);
+      if (!b) return null;
+      const buf = await b.arrayBuffer();
+      await put('tl2db', 'kv', clave, buf);
+      return buf;
+    },
+    async fillFiles() {
+      const locales = await claves('tl2files', 'f');
+      for (const { clave, mime } of await nube.listarArchivos('tl2files')) {
+        if (locales.has(clave)) continue;
+        const b = await nube.bajarArchivo('tl2files', clave);
+        if (b) await put('tl2files', 'f', clave, mime && !b.type ? new Blob([b], { type: mime }) : b);
+      }
+    },
+    logout() { opciones.onLogout(); },
+    /** Espera a que no quede nada por guardar (para cerrar sesión sin perder cambios). */
+    async flush() { window.clearTimeout(temporizador); await vaciar(); await Promise.allSettled([...subidas]); },
+  };
+  (window as unknown as { thBridge: typeof puente }).thBridge = puente;
+  window.addEventListener('beforeunload', (e) => { if (pendiente || ocupado || subidas.size) { e.preventDefault(); } });
+  return puente;
+}

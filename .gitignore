@@ -20,3 +20,6 @@ dist/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Generado desde legacy/ por app/scripts/preparar-legacy.mjs
+app/public/legacy/

@@ -22,20 +22,23 @@ Puedes leerlo completo en [`herramientas/extraer-respaldo-completo.js`](../herra
 1. Abre tu proyecto Teacher Hub en Claude Design y entra al prototipo
    (que se vea la app funcionando, con tus estudiantes).
 2. Abre las herramientas de desarrollador: **F12** (o `Ctrl + Shift + I`) → pestaña **Console**.
-3. **Elige el contexto correcto.** Arriba a la izquierda de la consola hay un menú
-   desplegable que dice **`top`**. Ábrelo y elige el marco (frame/iframe) cuyo nombre o
-   dirección contenga **`Main.dc.html`** (o el que corresponda al prototipo).
-   - Si no sabes cuál es, prueba uno por uno: el script avisa
-     *"No existe la clave tl2"* cuando estás en el marco equivocado.
-4. Abre `herramientas/extraer-respaldo-completo.js` con el Bloc de notas,
-   selecciona todo (`Ctrl + A`), copia y pégalo en la consola. Pulsa **Enter**.
+3. **PASO 1 · contexto `top`.** En el menú desplegable de arriba a la izquierda de la consola
+   elige **`top`**. Pega [`herramientas/guardar-zip-1-receptor.js`](../herramientas/guardar-zip-1-receptor.js)
+   y pulsa **Enter**. Se abre *Guardar como…*: elige la carpeta `Teacher Hub` y acepta.
    - Si Chrome muestra un aviso sobre pegar código, escribe `allow pasting`
      (o `permitir pegar`), pulsa Enter y vuelve a pegar el script.
-5. Espera a que aparezca **`[Teacher Hub] Resumen:`** con una tabla.
-   Se descargará **un solo archivo** `teacherhub-respaldo-completo-AAAA-MM-DD.zip`.
-6. **Si no se descargó**, escribe en la misma consola `__teacherHubDescargar()` y pulsa Enter.
-7. Mueve el `.zip` a la carpeta `Teacher Hub` y **no lo descomprimas encima de nada**.
+4. **PASO 2 · contexto del prototipo.** En el mismo menú elige el marco del prototipo
+   (`about:srcdoc`, `{"hot"…}` u otro). Pega
+   [`herramientas/guardar-zip-2-emisor.js`](../herramientas/guardar-zip-2-emisor.js) y pulsa **Enter**.
+   - Si dice *"Este contexto NO tiene los datos"*, elige otro marco y vuelve a pegarlo.
+   - Si el ZIP del extractor sigue en memoria, lo reutiliza. Si no, vuelve a leer los datos
+     (solo lectura) y muestra la tabla **Resumen**.
+5. **Vuelve a `top`** y espera el mensaje **"✅ Guardado completo"** con el tamaño en bytes.
+   El ZIP se escribe directamente en el archivo que elegiste.
+6. No descomprimas el `.zip` encima de nada.
    Git ya está configurado para **no** incluirlo en el repositorio.
+
+`extraer-respaldo-completo.js` ya no hace falta: el PASO 2 incluye la misma recopilación.
 
 ### Qué contiene el ZIP
 
