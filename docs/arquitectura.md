@@ -1,4 +1,4 @@
-# Arquitectura de Teacher Hub (React + Supabase + Vercel)
+# Arquitectura de ProfesELE (React + Supabase + Cloudflare Pages)
 
 ## Principios
 - **Cero pérdida.** Todo el estado original se conserva tal cual (jsonb por sección), todos los binarios byte a byte en Storage y una copia exacta del respaldo en un bucket privado.
@@ -46,3 +46,19 @@ Etapa A: todas van a `app_sections` (una fila cada una). Etapa B (tabla destino 
 ## Pendientes documentados
 - `tl1`: clave de una versión anterior del prototipo; solo se registró su nombre. No se recupera por ahora.
 - `tl2bd_s1`: clave sin uso en el código actual; se archiva tal cual.
+
+## Preparación SaaS multiprofesor (2026-12-08)
+
+Producto: **ProfesELE** (marca personal: La Profe Laury).
+
+Ya preparado:
+- Todas las tablas y el Storage están aislados por `teacher_id` con RLS (`private.is_teacher_of`).
+- El contenedor carga y guarda solo los datos de la sesión (`session.user.id`).
+- Una cuenta nueva sin datos arranca con un estado limpio (sin estudiantes ni usuarios de demostración).
+
+Pendiente para cuando haya más profesores (no hacerlo antes de tiempo):
+- Alta de profesores: registro o invitación + creación automática de `profiles` (hoy solo con la clave de servicio).
+- Política de planes y límites por profesor (almacenamiento del plan Free de Supabase compartido).
+- Etapa B: vistas nativas con acceso de estudiantes por RLS.
+- Dominio propio, textos legales (privacidad, términos) y correo de autenticación personalizado.
+- La app original (`legacy/`) mantiene su marca interna; se renombrará al reescribir cada vista en la Etapa B.

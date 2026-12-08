@@ -22,10 +22,10 @@ export default function LegacyApp({ nube, onSalir }: { nube: Nube; onSalir: () =
   }, [nube, onSalir]);
 
   if (fallo) return <div className="lg-wrap"><div className="lg-card"><h1>No se pudieron cargar tus datos</h1><p className="err">{fallo}</p><button className="btn" onClick={() => location.reload()}>Reintentar</button></div></div>;
-  if (!listo) return <div className="lg-wrap"><div className="lg-card"><img className="lg-logo" src="/assets/logo.webp" alt="La Profe Laury" /><p>Cargando tu Teacher Hub…</p></div></div>;
+  if (!listo) return <div className="lg-wrap"><div className="lg-card"><img className="lg-logo" src="/assets/logo.webp" alt="La Profe Laury" /><p>Cargando ProfesELE…</p></div></div>;
   return (
     <>
-      <iframe className="legacy" src="/legacy/Main.dc.html" title="Teacher Hub" />
+      <iframe className="legacy" src="/legacy/Main.dc.html" title="ProfesELE" />
       <div className={`sync sync-${sync}`} role="status" aria-live="polite">{TEXTO[sync]}</div>
     </>
   );

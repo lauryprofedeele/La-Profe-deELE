@@ -1,4 +1,4 @@
-# Pasar el alojamiento a Cloudflare Pages (plan gratuito)
+# Alojar ProfesELE en Cloudflare Pages (plan gratuito)
 
 Motivo: las condiciones de Vercel limitan el plan Hobby a uso personal o no comercial.
 Cloudflare Pages solo cambia el alojamiento: el código, GitHub y Supabase siguen igual.
@@ -15,6 +15,7 @@ Comprobado el 2026-12-08: el proyecto compila desde una copia limpia del reposit
 
 | Campo | Valor |
 |---|---|
+| Project name | `profesele` (la web será `profesele.pages.dev`; si está ocupado, `profesele-app`) |
 | Production branch | `main` |
 | Framework preset | `Vite` (o `None`) |
 | Root directory (advanced) | `app` |
@@ -31,13 +32,13 @@ Comprobado el 2026-12-08: el proyecto compila desde una copia limpia del reposit
 
    Nunca poner aquí la clave secreta (`sb_secret_…`) de `importador/.env.local`.
 
-6. **Save and Deploy**. La web quedará en `https://<nombre>.pages.dev` con HTTPS.
+6. **Save and Deploy**. La web quedará en `https://profesele.pages.dev` con HTTPS.
 
 ## 2. Comprobar
 
-- La dirección `.pages.dev` muestra «Bienvenida a tu Teacher Hub».
+- La dirección `.pages.dev` muestra «Te damos la bienvenida a ProfesELE».
 - Iniciar sesión con la cuenta de la profesora y ver el panel vacío con su nombre y foto.
-- Abrir `https://<nombre>.pages.dev/legacy/Main.dc.html` responde (lo usa la app por dentro).
+- Abrir `https://profesele.pages.dev/legacy/Main.dc.html` responde (lo usa la app por dentro).
 
 ## 3. Supabase (para futuros correos de invitación o recuperación)
 

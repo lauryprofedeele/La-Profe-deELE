@@ -30,6 +30,18 @@ const SOLO_NUBE = new Set(['_recuperados_ls']);
  */
 export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: EstadoSync, msg?: string) => void; onLogout: () => void }) {
   const secciones = await nube.cargarSecciones();
+  // Cuenta nueva (sin datos): estado inicial limpio. Sin esto, la app original carga sus
+  // estudiantes y eventos de demostración y crea usuarios con contraseñas de ejemplo.
+  if (!Object.keys(secciones).length) {
+    const inicial = {
+      students: [], events: [],
+      users: [{ id: 'u' + Date.now().toString(36), identifier: '', username: 'profe', role: 'teacher', studentId: null, status: 'active', createdAt: Date.now(), lastLogin: 0, resetReq: 0 }],
+    };
+    const json: Record<string, string> = {};
+    for (const [k, v] of Object.entries(inicial)) json[k] = JSON.stringify(v);
+    await nube.guardarSecciones(json);
+    Object.assign(secciones, inicial);
+  }
   const ultimo: Record<string, string> = {};
   for (const [k, v] of Object.entries(secciones)) ultimo[k] = JSON.stringify(v);
 

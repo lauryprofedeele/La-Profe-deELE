@@ -70,7 +70,7 @@ function Login() {
 
   return (
     <Marco>
-      <h1>Bienvenida a tu Teacher Hub</h1>
+      <h1>Te damos la bienvenida a ProfesELE</h1>
       <form onSubmit={entrar} className="lg-form">
         <label>Correo<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Contraseña<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
