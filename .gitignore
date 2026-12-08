@@ -1,5 +1,6 @@
 # Respaldos con datos personales de estudiantes: nunca al repositorio
 teacherhub-backup*.json
+teacherhub-respaldo*.json
 *.backup.json
 backups/
 
