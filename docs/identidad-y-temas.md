@@ -67,6 +67,25 @@ Reglas:
 - Logo definitivo de ProfesELE, favicon y dominio propio.
 - Rol de administración de la plataforma (para gestionar temas globales).
 
-## 4. Pendiente de decidir por Laury
+## 4. Hecho el 2026-12-08 (Etapa A)
+
+- Pantallas de acceso y carga con el logotipo de texto **ProfesELE** y colores neutros (`app/src/styles.css`).
+- `cfg.marca = "laury"` en la cuenta de Laury: con esa marca la app original se ve exactamente igual que antes
+  (comprobado comparando imágenes, textos y capturas antes y después).
+- Cualquier otra cuenta (`app/src/legacy/identidad.ts`): logotipo ProfesELE en lugar del de Laury, sin gato,
+  banners ni ilustraciones personales, su nombre público en lugar de «La Profe Laury» e inicial propia.
+- Valores por defecto neutros (`app/scripts/preparar-legacy.mjs`): sin nombre, tema `profesele` y zona horaria
+  detectada del navegador (se añade a la lista si no estaba).
+- Temas `profesele` y `lavanda` en el selector; «Morado Laury» solo aparece en la cuenta con `marca: laury`.
+
+Limitaciones conocidas:
+- La app original tiene los colores escritos directamente en su CSS (≈1.800 valores, 82 veces el morado),
+  y el selector de tema apenas cambia la interfaz. Por eso las cuentas nuevas aún ven la base lavanda.
+  Pasar esos colores a variables de tema es trabajo de la Etapa B.
+- Las imágenes personales se ocultan en las demás cuentas, pero siguen siendo archivos públicos de la web
+  (`/legacy/assets/`). Hacerlas privadas requiere moverlas al Storage de Laury (Etapa B).
+- El banner «Hola, Laury» apunta a una imagen de Claude Design que ya no carga (también antes del cambio).
+
+## 5. Pendiente de decidir por Laury
 - Logo definitivo de ProfesELE (hasta entonces, logotipo de texto).
 - Si el tema La Profe Laury queda solo para su cuenta o se ofrece una versión sin elementos personales.

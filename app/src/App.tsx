@@ -34,11 +34,15 @@ function ModoLocal() {
   return <LegacyApp nube={nube} onSalir={salir} />;
 }
 
+export function Logotipo() {
+  return <div className="lg-marca" role="img" aria-label="ProfesELE">Profes<span>ELE</span></div>;
+}
+
 function Marco({ children }: { children: React.ReactNode }) {
   return (
     <div className="lg-wrap">
       <div className="lg-card">
-        <img className="lg-logo" src="/assets/logo.webp" alt="La Profe Laury" />
+        <Logotipo />
         {children}
       </div>
     </div>

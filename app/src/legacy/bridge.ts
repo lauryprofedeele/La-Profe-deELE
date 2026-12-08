@@ -1,4 +1,5 @@
 import type { Nube } from './store';
+import { zonaHorariaLocal, type CfgVisual } from './identidad';
 
 /** Estado de sincronización que muestra la interfaz. */
 export type EstadoSync = 'ok' | 'pendiente' | 'guardando' | 'error';
@@ -48,6 +49,8 @@ export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: Estado
   const estado: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(secciones)) if (!SOLO_NUBE.has(k)) estado[k] = v;
 
+  let cfgActual = estado.cfg as CfgVisual & { theme?: string; tz?: string } | undefined;
+
   // La sesión de la app original: la profesora (las contraseñas antiguas no se usan).
   const users = Array.isArray(estado.users) ? (estado.users as { id: string; role: string }[]) : [];
   const profe = users.find((u) => u.role === 'teacher');
@@ -65,6 +68,7 @@ export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: Estado
     const json = pendiente; pendiente = null; ocupado = true;
     try {
       const s = JSON.parse(json) as Record<string, unknown>, cambios: Record<string, string> = {};
+      if (s.cfg) cfgActual = s.cfg as typeof cfgActual;
       for (const [k, v] of Object.entries(s)) { const t = JSON.stringify(v); if (t !== undefined && ultimo[k] !== t) cambios[k] = t; }
       if (Object.keys(cambios).length) { opciones.onEstado('guardando'); await nube.guardarSecciones(cambios); Object.assign(ultimo, cambios); }
       fallos = 0; opciones.onEstado(pendiente ? 'pendiente' : 'ok');
@@ -100,6 +104,10 @@ export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: Estado
       }
     },
     logout() { opciones.onLogout(); },
+    /** Configuración visual vigente de la cuenta (marca, nombre público…). */
+    cfg() { return cfgActual; },
+    /** Valores por defecto para la app original: tema y zona horaria propios, nunca los de otra cuenta. */
+    cfgBase() { return { tz: cfgActual?.tz || zonaHorariaLocal(), theme: cfgActual?.theme || 'profesele' }; },
     /** Espera a que no quede nada por guardar (para cerrar sesión sin perder cambios). */
     async flush() { window.clearTimeout(temporizador); await vaciar(); await Promise.allSettled([...subidas]); },
   };
