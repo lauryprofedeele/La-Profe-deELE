@@ -31,15 +31,35 @@ tchCancel(){const g=this.g;if(!g)return;this.g=null;try{if((g.k==='draw'||g.k===
 fitTop(){const T=this.top`;
 
 // ---------- Cuadernos ----------
-const NB_INIT = String.raw`nbTch(){if(this._nbTI)return;this._nbTI=1;const T=new Map(),I=new Set(),W=window;let G=null,pd=0;
+// En el cuaderno de Scripts (vista normal y vista previa) dos dedos hacen zoom con pellizco y
+// desplazan la hoja, manteniendo bajo los dedos el punto donde empezó el gesto. La vista previa
+// reutiliza su zoom propio (svw.pn / px / py, el mismo de los botones − / + y la rueda del mouse);
+// la vista normal amplía la hoja dentro de su propio recuadro y vuelve al tamaño normal al alejar.
+// En los demás cuadernos dos dedos desplazan y deslizar de lado pasa la hoja, como antes.
+const NB_INIT = String.raw`nbzBox(nu){const lw=nu&&nu.querySelector(':scope>.nbk-lw');if(!lw)return null;const pv=!!(nu.parentElement&&nu.parentElement.classList.contains('spv')&&nu.closest('.app.pvx')&&nu.closest('.pvroot'));return{nu,lw,pv,root:pv?nu.closest('.pvroot'):null}}
+nbzCur(B){if(B.pv){const rs=B.root.style,sv=this.state.svw||{},g=(k,d)=>{const v=parseFloat(rs.getPropertyValue(k));return isNaN(v)?d:v};return{z:g('--pn',sv.pn||1),x:g('--px',sv.px||0),y:g('--py',sv.py||0)}}const q=B.nu.__z;return q?{z:q.z,x:q.x,y:q.y}:{z:1,x:0,y:0}}
+nbzBegin(nu,m,d){const B=this.nbzBox(nu);if(!B)return null;const c=this.nbzCur(B),r=nu.getBoundingClientRect();B.r=r;B.d0=d;B.z0=c.z;B.W=B.lw.offsetWidth;B.H=B.lw.offsetHeight;B.cur=c;
+if(B.pv){B.b=this.pvBox();if(!B.b)return null;const ox=r.width/2+c.x-.5*B.W*c.z,oy=6+c.y;B.lx=(m.x-r.left-ox)/c.z;B.ly=(m.y-r.top-oy)/c.z}
+else{B.h=nu.__z?nu.__z.h:nu.offsetHeight;B.lx=(m.x-r.left-c.x)/c.z;B.ly=(m.y-r.top-c.y)/c.z}return B}
+nbzMove(B,m,d){let z=B.z0;if(B.d0>20&&d>20)z=B.z0*d/B.d0;const r=B.r,X=m.x-r.left,Y=m.y-r.top;
+if(B.pv){z=Math.max(.5,Math.min(3,z));const c=this.pvClamp(B.b,X-B.lx*z-r.width/2+.5*B.W*z,Y-B.ly*z-6,z);B.cur={z,x:c.px,y:c.py};const s=B.root.style;s.setProperty('--pn',String(z));s.setProperty('--px',c.px+'px');s.setProperty('--py',c.py+'px');return}
+z=Math.max(1,Math.min(4,z));let x=X-B.lx*z,y=Y-B.ly*z;x=Math.min(0,Math.max(r.width-B.W*z,x));y=Math.min(0,Math.max(Math.min(0,B.h-B.H*z),y));B.cur={z,x,y};this.nbzSet(B.nu,B.lw,z,x,y,B.h)}
+nbzSet(nu,lw,z,x,y,h){if(z>1.001){nu.__z={z,x,y,h};nu.classList.add('nbz-on');nu.style.height=h+'px';nu.style.overflow='hidden';nu.style.position='relative';lw.style.transformOrigin='0 0';lw.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'}else{nu.__z=null;nu.classList.remove('nbz-on');nu.style.height='';nu.style.overflow='';nu.style.position='';lw.style.transform='';lw.style.transformOrigin=''}}
+nbzEnd(B){if(!B||!B.cur)return;const c=B.cur;if(B.pv){const pn=+c.z.toFixed(3),px=c.x,py=c.y;this.setState(q=>({svw:{...(q.svw||{}),pn,px,py}}))}else if(c.z<1.03)this.nbzSet(B.nu,B.lw,1,0,0,0)}
+nbTch(){if(this._nbTI)return;this._nbTI=1;const T=new Map(),I=new Set(),W=window;let G=null,pd=0;
 const kill=e=>{if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()};
-const mid=()=>{const a=[...T.values()],n=a.length||1;return{x:a.reduce((s,p)=>s+p.x,0)/n,y:a.reduce((s,p)=>s+p.y,0)/n}};
+const mid=()=>{const a=[...T.values()],n=a.length||1;return{x:a.reduce((s,p)=>s+p.x,0)/n,y:a.reduce((s,p)=>s+p.y,0)/n,d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0}};
 const scr=el=>{for(let e=el;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement){const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight+1)return e}return document.scrollingElement||document.documentElement};
 const own=t=>t&&t.closest&&t.closest('.bk-sheet')&&t.closest('.nbx-l.dr,.nbx-o,.nbx-hd');
-const start=t=>{const m=mid();G={s:(G&&G.s)||scr(t),lx:m.x,ly:m.y,x0:m.x,y0:m.y,tr:!!(G&&G.tr)}};
-document.addEventListener('pointerdown',e=>{const t=e.target,inS=!!(t&&t.closest&&t.closest('.bk-sheet'));if(e.pointerType==='pen'){W.__thPen=1;if(inS)pd++;return}if(e.pointerType!=='touch'||!inS)return;if(pd>0&&own(t)){I.add(e.pointerId);kill(e);return}if(!own(t)&&!G)return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});if(T.size>=2){if(this._bkD){T.delete(e.pointerId);return}if(!G){try{this._nbCancel&&this._nbCancel()}catch(x){}}this._nbPinch=true;start(t);kill(e);return}if(W.__thPen&&t.closest('.nbx-l.dr')){start(t);kill(e)}},true);
-W.addEventListener('pointermove',e=>{if(I.has(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!G)return;kill(e);const m=mid();if(G.s)G.s.scrollTop-=m.y-G.ly;G.lx=m.x;G.ly=m.y;const dx=m.x-G.x0,dy=m.y-G.y0;if(!G.tr&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){G.tr=true;const n=this._bkNav;try{if(n&&dx<0&&n.hasNext)n.next();else if(n&&dx>0&&n.hasPrev)n.prev()}catch(x){}}},true);
-const end=e=>{if(e.pointerType==='pen'){if(pd>0)pd--;return}if(I.delete(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.delete(e.pointerId);if(G){kill(e);if(T.size)start(e.target);else{G=null;setTimeout(()=>{this._nbPinch=false},0)}}};
+const zone=t=>t&&t.closest&&t.closest('.ed-c>.nu.nbk-scr');
+const fin=()=>{if(G&&G.zs){try{this.nbzEnd(G.zs)}catch(x){}}};
+const start=t=>{fin();const m=mid(),zn=(G&&G.zn)||zone(t);G={s:(G&&G.s)||scr(t),lx:m.x,ly:m.y,x0:m.x,y0:m.y,tr:!!(G&&G.tr),zn,zs:null};if(zn){const B=this.nbzBox(zn);const nav=T.size>=2||(B&&(B.pv||(zn.__z&&zn.__z.z>1.001)));if(nav)G.zs=this.nbzBegin(zn,m,m.d)}};
+const zT=e=>{if(e.touches&&e.touches.length>=2&&zone(e.target)&&e.cancelable)e.preventDefault()};
+document.addEventListener('touchstart',zT,{passive:false,capture:true});document.addEventListener('touchmove',zT,{passive:false,capture:true});
+document.addEventListener('gesturestart',e=>{if(zone(e.target))e.preventDefault()},{passive:false});
+document.addEventListener('pointerdown',e=>{const t=e.target,inS=!!(t&&t.closest&&t.closest('.bk-sheet')),zn=zone(t);if(e.pointerType==='pen'){W.__thPen=1;if(inS)pd++;return}if(e.pointerType!=='touch'||!(inS||zn))return;if(e.isPrimary&&!pd){fin();T.clear();I.clear();if(G){G=null;this._nbPinch=false}}if(pd>0&&own(t)){I.add(e.pointerId);kill(e);return}if(!own(t)&&!G&&!zn)return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});if(T.size>=2){if(this._bkD){T.delete(e.pointerId);return}if(!G){try{this._nbCancel&&this._nbCancel()}catch(x){}}try{this._pvHd&&this._pvHd()}catch(x){}this._nbPinch=true;start(t);kill(e);return}if(W.__thPen&&own(t)&&t.closest('.nbx-l.dr')&&!(zn&&t.closest('.pvroot.pvh'))){start(t);kill(e)}},true);
+W.addEventListener('pointermove',e=>{if(I.has(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!G)return;kill(e);const m=mid();if(G.zs){this.nbzMove(G.zs,m,m.d);return}if(G.zn&&T.size>=2)return;if(G.s)G.s.scrollTop-=m.y-G.ly;G.lx=m.x;G.ly=m.y;if(G.zn)return;const dx=m.x-G.x0,dy=m.y-G.y0;if(!G.tr&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){G.tr=true;const n=this._bkNav;try{if(n&&dx<0&&n.hasNext)n.next();else if(n&&dx>0&&n.hasPrev)n.prev()}catch(x){}}},true);
+const end=e=>{if(e.pointerType==='pen'){if(pd>0)pd--;return}if(I.delete(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.delete(e.pointerId);if(G){kill(e);if(T.size)start(e.target);else{fin();G=null;setTimeout(()=>{this._nbPinch=false},0)}}};
 W.addEventListener('pointerup',end,true);W.addEventListener('pointercancel',end,true)}
 nbxHH(sh){`;
 
@@ -54,6 +74,9 @@ const CSS = [
   '.wb-stage,.bk-sheet,.nbx-l{-webkit-touch-callout:none}',
   // Cuaderno: además de desplazar con el dedo, permitir el zoom con dos dedos del navegador.
   '.bk-sheet{touch-action:pan-y pinch-zoom!important}.bk-vp{touch-action:pan-y pinch-zoom}',
+  // Scripts: el pellizco lo maneja el cuaderno (zoom propio), no el navegador; en la vista previa
+  // la hoja no se desplaza sola, así que la mano y los dedos la mueven sin que el navegador los interrumpa.
+  '.ed-c>.nu.nbk-scr .bk-sheet{touch-action:pan-y!important}.app.pvx .ed-c.spv>.nu,.app.pvx .ed-c.spv>.nu .bk-sheet,.app.pvx .pvh .ed-c.spv *{touch-action:none!important}',
   // Controles de tamaño cómodo en pantallas táctiles.
   '@media(pointer:coarse){.wb-b{min-height:40px;min-width:40px}.hdl{width:22px;height:22px}.nbx-c .nbx-b{min-height:32px;min-width:30px}.nbx-gr{width:28px;height:28px;line-height:28px;font-size:15px}'
     + '.nbx-hd{width:24px;height:24px}.nbx-hd.se{right:-13px;bottom:-13px}.nbx-hd.nw{left:-13px;top:-13px}.nbx-hd.ne{right:-13px;top:-13px}.nbx-hd.sw{left:-13px;bottom:-13px}'
