@@ -15,6 +15,8 @@ const CSS = `.bk-retw{order:9;display:flex;justify-content:center;width:100%;mar
 .bk-ret:hover{background:#efe2fb;border-color:#cdb2ec}
 .bk-ret:active{background:#e6d4f8}
 .bk-ret:focus-visible{outline:2px solid #9b6ad6;outline-offset:1px}
+/* Espacio al final del panel de notas para que el lápiz de Personalizar y «Guardado» no tapen Anterior / Siguiente */
+.sn-dr{padding-bottom:96px!important}
 @media(pointer:coarse){.bk-ret{padding:5px 10px 5px 8px;min-height:30px}}
 </style>`;
 

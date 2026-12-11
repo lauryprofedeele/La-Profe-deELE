@@ -16,6 +16,7 @@ export default function LegacyApp({ nube, onSalir }: { nube: Nube; onSalir: () =
   const [ranura, setRanura] = useState<Ranura | null>(null);
   const puente = useRef<Awaited<ReturnType<typeof iniciarPuente>> | null>(null);
   const control = useRef<ReturnType<typeof vigilarIdentidad> | null>(null);
+  const pie = useRef<number | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -24,12 +25,27 @@ export default function LegacyApp({ nube, onSalir }: { nube: Nube; onSalir: () =
       onLogout: async () => { await puente.current?.flush(); await onSalir(); },
     }).then((p) => { puente.current = p; if (vivo) setListo(true); })
       .catch((e) => vivo && setFallo(String(e?.message ?? e)));
-    return () => { vivo = false; control.current?.detener(); };
+    return () => { vivo = false; control.current?.detener(); if (pie.current) clearInterval(pie.current); document.documentElement.style.removeProperty('--pie'); };
   }, [nube, onSalir]);
 
   if (fallo) return <div className="lg-wrap"><div className="lg-card"><h1>No se pudieron cargar tus datos</h1><p className="err">{fallo}</p><button className="btn" onClick={() => location.reload()}>Reintentar</button></div></div>;
   if (!listo) return <div className="lg-wrap"><div className="lg-card"><Logotipo /><p>Cargando ProfesELE…</p></div></div>;
 
+  // En celular la app muestra una barra de navegación fija abajo: «Guardado» y el lápiz se colocan
+  // justo encima de ella (variable --pie) para no tapar sus botones. En computador no hay barra: --pie = 0.
+  const vigilarPie = (f: HTMLIFrameElement) => {
+    if (pie.current) clearInterval(pie.current);
+    let ultimo = -1;
+    const medir = () => {
+      const d = f.contentDocument, raiz = document.documentElement;
+      const sb = d?.querySelector('aside.sb') as HTMLElement | null, r = sb?.getBoundingClientRect();
+      const fr = f.getBoundingClientRect();
+      const h = r && r.width > r.height && r.height > 0 && r.top > fr.height / 2 ? Math.max(0, Math.round(fr.top + fr.height - (fr.top + r.top))) : 0;
+      if (h !== ultimo) { ultimo = h; raiz.style.setProperty('--pie', h + 'px'); }
+    };
+    medir();
+    pie.current = window.setInterval(medir, 400);
+  };
   const alternar = () => { const si = !editando; setEditando(si); control.current?.editar(si); };
   return (
     <>
@@ -39,6 +55,7 @@ export default function LegacyApp({ nube, onSalir }: { nube: Nube; onSalir: () =
           control.current?.detener();
           control.current = vigilarIdentidad(d, { cfg: () => puente.current?.cfg(), identidad: () => puente.current?.identidad() || {}, onEditar: setRanura });
           if (editando) control.current.editar(true);
+          vigilarPie(e.currentTarget);
         }} />
       <button type="button" className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
         title={editando ? 'Terminar de personalizar' : 'Personalizar'}
