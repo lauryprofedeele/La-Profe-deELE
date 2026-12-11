@@ -40,9 +40,14 @@ export default function LegacyApp({ nube, onSalir }: { nube: Nube; onSalir: () =
           control.current = vigilarIdentidad(d, { cfg: () => puente.current?.cfg(), identidad: () => puente.current?.identidad() || {}, onEditar: setRanura });
           if (editando) control.current.editar(true);
         }} />
-      <button className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
-        title={editando ? 'Terminar de personalizar' : 'Personalizar imágenes y nombre'}>
-        {editando ? '✓ Terminar' : '✏️ Personalizar'}
+      <button type="button" className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
+        title={editando ? 'Terminar de personalizar' : 'Personalizar'}
+        aria-label={editando ? 'Terminar de personalizar' : 'Personalizar'} aria-pressed={editando}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          {editando
+            ? <path d="M5 12.5l4.5 4.5L19 7.5" />
+            : <><path d="M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20z" /><path d="M13.8 7l3.2 3.2" /></>}
+        </svg>
       </button>
       {editando && !ranura && <div className="pe-aviso">Pulsa un lápiz ✏️ para cambiar esa imagen o texto</div>}
       {ranura && puente.current && (
