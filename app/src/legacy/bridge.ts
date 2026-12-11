@@ -82,6 +82,9 @@ export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: Estado
   };
   const programar = () => { window.clearTimeout(temporizador); temporizador = window.setTimeout(vaciar, 1500); };
 
+  let listaNube: Promise<Set<string>> | null = null;
+  const enNube = () => (listaNube ??= nube.listarArchivos('tl2db-kv').then((l) => new Set(l.map((x) => x.clave))).catch(() => { listaNube = null; return new Set<string>(); }));
+
   const subidas = new Set<Promise<void>>();
   const subir = (p: Promise<void>) => { subidas.add(p); p.catch((e) => opciones.onEstado('error', 'Archivo: ' + String(e?.message ?? e))).finally(() => subidas.delete(p)); };
 
@@ -90,6 +93,15 @@ export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: Estado
     putFile(store: 'tl2files' | 'tl2db-kv', clave: string, datos: Blob | ArrayBuffer) {
       subir(nube.subirArchivo(store, clave, datos instanceof Blob ? datos : new Blob([datos])));
     },
+    // ---- Diapositivas generadas (imágenes de cada página del PDF) en Storage ----
+    /** Sube y espera; marca la clave como existente para no repetirla. */
+    async putFileAwait(clave: string, datos: Blob, tipo: string) {
+      const p = nube.subirArchivo('tl2db-kv', clave, new Blob([datos], { type: tipo }));
+      subir(p); await p; (await enNube()).add(clave);
+    },
+    /** ¿Ya está esa clave en la nube? (lista cargada una vez por sesión). */
+    async hay(clave: string) { return (await enNube()).has(clave); },
+    async getFile(clave: string) { return nube.bajarArchivo('tl2db-kv', clave); },
     async getPdf(clave: string) {
       const b = await nube.bajarArchivo('tl2db-kv', clave);
       if (!b) return null;

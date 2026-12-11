@@ -15,8 +15,13 @@ const sha256 = async (s: string) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))))
     .map((b) => b.toString(16).padStart(2, '0')).join('');
 
-const ruta = (tid: string, store: LegacyStore, clave: string) =>
-  store === 'tl2db-kv' ? `${tid}/pdf/${clave.replace(/^pdf:/, '')}` : `${tid}/adjuntos/${clave}`;
+/** Ruta en Storage. Todo cuelga de la carpeta del profesor (las políticas solo le dejan entrar en la suya).
+ *  Diapositivas generadas: «diapo:<vid>» (paquete de miniaturas) y «diapo:<vid>:<página>» (imagen grande). */
+const ruta = (tid: string, store: LegacyStore, clave: string) => {
+  const d = /^diapo:([\w-]+)(?::(\d+))?$/.exec(clave);
+  if (store === 'tl2db-kv' && d) return `${tid}/diapositivas/${d[1]}/${d[2] != null ? d[2] + '.jpg' : 'miniaturas.json'}`;
+  return store === 'tl2db-kv' ? `${tid}/pdf/${clave.replace(/^pdf:/, '')}` : `${tid}/adjuntos/${clave}`;
+};
 
 /** Supabase: tabla app_sections + bucket privado "archivos" + tabla files. */
 export function nubeSupabase(sb: SupabaseClient, teacherId: string): Nube {

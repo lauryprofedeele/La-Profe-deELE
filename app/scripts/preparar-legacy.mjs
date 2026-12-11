@@ -18,7 +18,7 @@ const PARCHES = [
   // Estado completo → Supabase (además del guardado local original).
   ['pWrite(json,ts){', `pWrite(json,ts){try{${B}&&${B}.saveState(json,ts)}catch(e){}`],
   // PDF de clases: subir al guardar; descargar de Storage si no están en caché local.
-  ['pdfPut(key,buf){', `pdfPut(key,buf){try{${B}&&${B}.putFile('tl2db-kv',key,buf)}catch(e){}`],
+  ['pdfPut(key,buf){', `pdfPut(key,buf){try{${B}&&${B}.putFile('tl2db-kv',key,buf)}catch(e){}try{if(String(key).indexOf('pdf:')===0)this.pgExport(String(key).slice(4),buf)}catch(e){}`],
   ['pdfGet(key){', `pdfGet(key){return this._pdfGet0(key).then(r=>r||(${B}?${B}.getPdf(key).then(b=>b&&new Uint8Array(b).slice().buffer):null)).catch(()=>null)}\n_pdfGet0(key){`],
   // Adjuntos de tareas: subir al guardar; completar la caché local antes de cargarlos.
   ['async tkPut(id,blob){', `async tkPut(id,blob){try{${B}&&${B}.putFile('tl2files',id,blob)}catch(e){}`],
@@ -47,8 +47,11 @@ const PARCHES = [
   // Tarjeta de credenciales: marca de la plataforma salvo en la cuenta de Laury.
   // Diapositivas: la app original solo las tenía en memoria y tras recargar pedía «Vuelve a cargar el PDF».
   // Se regeneran bajo demanda desde el PDF guardado (caché local o nube), igual que al restaurar una versión.
-  [`big(cid,i){const k=cid+':'+i;`, `big(cid,i){this.thLoad(cid);const k=cid+':'+i;`],
-  [`cv(c){const t=`, `thLoad(cid){const R=(this.state.sreg||{})[cid];if(!cid||this.TH[cid]||!R||!R.vid)return;const P=this.THP||(this.THP={}),p0=P[cid];if(p0===1||(p0&&(p0.n>=4||Date.now()<p0.t)))return;P[cid]=1;const no=()=>{const n=((p0&&p0.n)||0)+1;P[cid]={n,t:Date.now()+3000*n};if(n<4)setTimeout(()=>this.setState({tick:Date.now()}),3000*n+50)};(async()=>{try{const buf=await this.pdfGet('pdf:'+R.vid);if(!buf){no();return}const t=await this.pdfProc(buf),sr=R.src;if(sr&&sr.length){const bl=this.slBlank();t.th=sr.map(x=>x===-1?bl.th:t.th[x]);t.fp=sr.map(x=>x===-1?{t:'',g:'f'.repeat(384),b:1}:t.fp[x]);t.tn=sr.map(x=>x===-1?bl.tn:t.tn[x])}delete P[cid];if(!this.TH[cid]&&((this.state.sreg||{})[cid]||{}).vid===R.vid){this.TH[cid]=t;this.setState({tick:Date.now()})}}catch(e){this.THE=e;no()}})()}\ncv(c){this.thLoad(c.id);const t=`],
+  // Diapositiva grande: si no hay PDF cargado en este dispositivo, se descarga la imagen guardada en la nube.
+  ["big(cid,i){const k=cid+':'+i;if(this.BG[k])return this.BG[k];const R0=(this.state.sreg||{})[cid],sr=R0&&R0.src&&R0.src.length?R0.src[i]:i;if(sr===-1)return this.slBlank().big;const t=this.TH[cid];if(t&&t.doc&&!this.BQ[k]){this.BQ[k]=1;this.rp(t.doc,(sr==null?i:sr)+1,1.4).then(u=>{this.BG[k]=u;this.setState({tick:Date.now()})}).catch(()=>{})}return''}", "big(cid,i){this.thLoad(cid);const k=cid+':'+i;if(this.BG[k])return this.BG[k];const R0=(this.state.sreg||{})[cid],sr=R0&&R0.src&&R0.src.length?R0.src[i]:i;if(sr===-1)return this.slBlank().big;const t=this.TH[cid];if(t&&t.doc&&!this.BQ[k]){this.BQ[k]=1;this.rp(t.doc,(sr==null?i:sr)+1,1.4).then(u=>{this.BG[k]=u;this.setState({tick:Date.now()})}).catch(()=>{})}else if(t&&!t.doc&&!this.BQ[k]&&R0&&R0.vid){this.BQ[k]=1;this.pgBig(cid,k,R0.vid,sr==null?i:sr)}return''}"],
+  // Diapositivas: la app original solo las tenía en memoria. Ahora las miniaturas y la imagen de cada página
+  // se guardan en la nube (carpeta del profesor) y se recuperan en cualquier dispositivo; el PDF queda de respaldo.
+  [`cv(c){const t=`, "pgLib(){return import(new URL('./assets/b5b015d483e18eaf81bb26daa3fe5384.js',document.baseURI).href).then(lib=>{lib.GlobalWorkerOptions.workerSrc=new URL('./assets/5119df0fcfa75a4724cc7af6700a412c.js',document.baseURI).href;return lib})}\nasync pgExport(vid,buf){const B=window.parent.thBridge;if(!B||!B.putFileAwait||!vid)return;const X=this.PGX||(this.PGX={});if(X[vid])return;X[vid]=1;try{if(await B.hay('diapo:'+vid))return;const T=[this.tmp].concat(Object.values(this.TH)).find(x=>x&&x.doc&&buf&&x.buf===buf);let doc=T&&T.doc;if(!doc){if(!buf)throw 0;doc=await(await this.pgLib()).getDocument({data:buf.slice(0)}).promise}const n=doc.numPages,th=[],tn=[],fp=[];for(let i=0;i<n;i++){const r=await this.rpf(doc,i+1);th.push(r.u);tn.push(r.tn);fp.push(r.fp);const k='diapo:'+vid+':'+i;if(!(await B.hay(k))){const u=await this.rp(doc,i+1,1.4);await B.putFileAwait(k,await(await fetch(u)).blob(),'image/jpeg')}}await B.putFileAwait('diapo:'+vid,new Blob([JSON.stringify({v:1,n,th,tn,fp})]),'application/json')}catch(e){X[vid]=0}}\nasync pgBig(cid,k,vid,pg){const B=window.parent.thBridge;try{const b=B&&B.getFile?await B.getFile('diapo:'+vid+':'+pg):null;if(b){this.BG[k]=URL.createObjectURL(new Blob([await b.arrayBuffer()],{type:'image/jpeg'}));this.setState({tick:Date.now()});return}}catch(e){}try{const t=this.TH[cid];if(t&&!t.doc){const buf=await this.pdfGet('pdf:'+vid);if(buf){t.doc=await(await this.pgLib()).getDocument({data:buf.slice(0)}).promise;t.buf=buf;Object.keys(this.BQ).forEach(q=>{if(q.indexOf(cid+':')===0&&!this.BG[q])delete this.BQ[q]});this.setState({tick:Date.now()});this.pgExport(vid,buf)}}}catch(e){}}\nthLoad(cid){const R=(this.state.sreg||{})[cid];if(!cid||this.TH[cid]||!R||!R.vid)return;const P=this.THP||(this.THP={}),p0=P[cid];if(p0===1||(p0&&(p0.n>=4||Date.now()<p0.t)))return;P[cid]=1;const no=()=>{const n=((p0&&p0.n)||0)+1;P[cid]={n,t:Date.now()+3000*n};if(n<4)setTimeout(()=>this.setState({tick:Date.now()}),3000*n+50)};(async()=>{try{const B=window.parent.thBridge;let t=null;try{const pk=B&&B.getFile?await B.getFile('diapo:'+R.vid):null;if(pk){const j=JSON.parse(await pk.text());if(j&&j.th&&j.th.length)t={doc:null,th:j.th.slice(),tn:(j.tn||[]).slice(),fp:(j.fp||[]).slice(),buf:null}}}catch(e){}if(!t){const buf=await this.pdfGet('pdf:'+R.vid);if(!buf){no();return}t=await this.pdfProc(buf);this.pgExport(R.vid,buf)}const sr=R.src;if(sr&&sr.length){const bl=this.slBlank();t.th=sr.map(x=>x===-1?bl.th:t.th[x]);t.fp=sr.map(x=>x===-1?{t:'',g:'f'.repeat(384),b:1}:t.fp[x]);t.tn=sr.map(x=>x===-1?bl.tn:t.tn[x])}delete P[cid];if(!this.TH[cid]&&((this.state.sreg||{})[cid]||{}).vid===R.vid){this.TH[cid]=t;this.setState({tick:Date.now()})}}catch(e){this.THE=e;no()}})()}\ncv(c){this.thLoad(c.id);const t="],
   // Scripts: el registro nuevo de una diapositiva usaba un id derivado de su posición («…|1|0|teacher|n1»).
   // Tras insertar diapositivas, ese id podía coincidir con el de otra y su script se sobrescribía.
   // Ahora, si el id base está ocupado, se usa uno único (estable hasta que se crea el registro).
@@ -58,6 +61,9 @@ const PARCHES = [
   [`hCls:canRen?'ren':'',hTip:canRen?'Clic para cambiar el nombre de la hoja':''`, `canRen,hCls:canRen?'ren':'',hTip:canRen?(xs?'Clic para cambiar el nombre de la hoja':'Clic para cambiar el nombre de la diapositiva'):''`],
   [`onClick="{{scr.nu.bk.sx.start}}">Script · {{scr.nu.bk.sx.title}}</h2>`, `onClick="{{scr.nu.bk.sx.start}}">Script · {{scr.nu.bk.sx.title}}</h2><sc-if value="{{scr.nu.bk.sx.canRen}}"><button type="button" class="vb-ic" title="Cambiar el nombre" aria-label="Cambiar el nombre" onClick="{{scr.nu.bk.sx.start}}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></button></sc-if>`],
   [String.raw`const txt='La Profe Laury — Teacher Hub\nUsuario: '`, String.raw`const txt=((this.state.cfg||{}).marca==='laury'?'La Profe Laury — Teacher Hub':'ProfesELE')+'\nUsuario: '`],
+  // Identificadores nuevos (clases c…, estudiantes s…, eventos e…): el contador volvía a 100 en cada carga,
+  // así que una clase nueva podía recibir el id de otra existente y quedarse con su PDF y sus scripts.
+  [`slInsert(cid,at){`, `nid(p){const S=this.state||{},has=new Set([].concat(S.classes||[],S.students||[],S.events||[]).map(x=>x&&x.id));let i=this.n;while(has.has(p+i))i++;this.n=i+1;return p+i}\nslInsert(cid,at){`],
 ];
 
 let html = fs.readFileSync(path.join(origen, 'Main.dc.html'), 'utf8');
@@ -77,6 +83,11 @@ for (const [buscar, poner] of PDFJS) {
   const n = html.split(buscar).length - 1;
   if (n !== 3) { console.error(`Parche pdf.js no aplicable (${n} coincidencias): ${buscar}`); process.exit(1); }
   html = html.split(buscar).join(poner);
+}
+for (const p of ['c', 's', 'e']) {
+  const buscar = `'${p}'+(this.n++)`, n = html.split(buscar).length - 1;
+  if (n !== 2) { console.error(`Parche de ids no aplicable (${n} coincidencias): ${buscar}`); process.exit(1); }
+  html = html.split(buscar).join(`this.nid('${p}')`);
 }
 fs.writeFileSync(path.join(destino, 'Main.dc.html'), html);
 console.log(`legacy preparado: ${PARCHES.length} parches → app/public/legacy/`);
