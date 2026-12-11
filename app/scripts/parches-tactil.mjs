@@ -46,21 +46,90 @@ if(B.pv){z=Math.max(.5,Math.min(3,z));const c=this.pvClamp(B.b,X-B.lx*z-r.width/
 z=Math.max(1,Math.min(4,z));let x=X-B.lx*z,y=Y-B.ly*z;x=Math.min(0,Math.max(r.width-B.W*z,x));y=Math.min(0,Math.max(Math.min(0,B.h-B.H*z),y));B.cur={z,x,y};this.nbzSet(B.nu,B.lw,z,x,y,B.h)}
 nbzSet(nu,lw,z,x,y,h){if(z>1.001){nu.__z={z,x,y,h};nu.classList.add('nbz-on');nu.style.height=h+'px';nu.style.overflow='hidden';nu.style.position='relative';lw.style.transformOrigin='0 0';lw.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'}else{nu.__z=null;nu.classList.remove('nbz-on');nu.style.height='';nu.style.overflow='';nu.style.position='';lw.style.transform='';lw.style.transformOrigin=''}}
 nbzEnd(B){if(!B||!B.cur)return;const c=B.cur;if(B.pv){const pn=+c.z.toFixed(3),px=c.x,py=c.y;this.setState(q=>({svw:{...(q.svw||{}),pn,px,py}}))}else if(c.z<1.03)this.nbzSet(B.nu,B.lw,1,0,0,0)}
-nbTch(){if(this._nbTI)return;this._nbTI=1;const T=new Map(),I=new Set(),W=window;let G=null,pd=0;
+nbTch(){if(this._nbTI)return;this._nbTI=1;const T=new Map(),I=new Set(),W=window;let G=null,HP=null,pen=0,penT=0;
 const kill=e=>{if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()};
 const mid=()=>{const a=[...T.values()],n=a.length||1;return{x:a.reduce((s,p)=>s+p.x,0)/n,y:a.reduce((s,p)=>s+p.y,0)/n,d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0}};
 const scr=el=>{for(let e=el;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement){const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight+1)return e}return document.scrollingElement||document.documentElement};
 const own=t=>t&&t.closest&&t.closest('.bk-sheet')&&t.closest('.nbx-l.dr,.nbx-o,.nbx-hd');
 const zone=t=>t&&t.closest&&t.closest('.ed-c>.nu.nbk-scr');
+const penOn=()=>pen&&Date.now()-penT<4000;
+const handOn=(t,zn)=>zn&&!!(this.state.svw&&this.state.svw.hand)&&!t.closest('.pvroot.pvh')&&!t.closest('button,input,select,textarea,a,.bk-cr,.nbx-tbw,.rn-tb,.rn-pop');
 const fin=()=>{if(G&&G.zs){try{this.nbzEnd(G.zs)}catch(x){}}};
 const start=t=>{fin();const m=mid(),zn=(G&&G.zn)||zone(t);G={s:(G&&G.s)||scr(t),lx:m.x,ly:m.y,x0:m.x,y0:m.y,tr:!!(G&&G.tr),zn,zs:null};if(zn){const B=this.nbzBox(zn);const nav=T.size>=2||(B&&(B.pv||(zn.__z&&zn.__z.z>1.001)));if(nav)G.zs=this.nbzBegin(zn,m,m.d)}};
-const zT=e=>{if(e.touches&&e.touches.length>=2&&zone(e.target)&&e.cancelable)e.preventDefault()};
-document.addEventListener('touchstart',zT,{passive:false,capture:true});document.addEventListener('touchmove',zT,{passive:false,capture:true});
+const pan=(s,dx,dy)=>{if(!s)return;s.scrollTop-=dy;s.scrollLeft-=dx};
+// Limpieza: al empezar un gesto nuevo sin otros dedos en pantalla, se cierra lo que haya quedado
+// a medias de un gesto anterior (paso de hoja, mano, trazo, pellizco) para que nada quede trabado.
+const reset=e=>{if(e.pointerType==='touch'){T.clear()}if(T.size||(HP&&HP.id!==e.pointerId&&e.pointerType!=='mouse'))return;HP=null;try{const D=this._bkD;if(D&&D.up&&D.live&&D.live())D.up({pointerId:D.id})}catch(x){}
+try{if(this._bkFl&&Date.now()-(this._bkFlT||0)>2500)this._bkFl=false}catch(x){}
+try{if(!this._bkD&&!this._bkFl)document.querySelectorAll('.bk-desk>div[aria-hidden="true"]').forEach(x=>{const z=x.style.zIndex;if(z==='5'||z==='6')x.remove()})}catch(x){}
+try{this._nbCancel&&this._nbCancel()}catch(x){}
+if(G){fin();G=null}I.clear();this._nbPinch=false};
+document.addEventListener('touchstart',e=>{if(e.touches&&e.touches.length>=2&&zone(e.target)&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>=2&&zone(e.target)&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
 document.addEventListener('gesturestart',e=>{if(zone(e.target))e.preventDefault()},{passive:false});
-document.addEventListener('pointerdown',e=>{const t=e.target,inS=!!(t&&t.closest&&t.closest('.bk-sheet')),zn=zone(t);if(e.pointerType==='pen'){W.__thPen=1;if(inS)pd++;return}if(e.pointerType!=='touch'||!(inS||zn))return;if(e.isPrimary&&!pd){fin();T.clear();I.clear();if(G){G=null;this._nbPinch=false}}if(pd>0&&own(t)){I.add(e.pointerId);kill(e);return}if(!own(t)&&!G&&!zn)return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});if(T.size>=2){if(this._bkD){T.delete(e.pointerId);return}if(!G){try{this._nbCancel&&this._nbCancel()}catch(x){}}try{this._pvHd&&this._pvHd()}catch(x){}this._nbPinch=true;start(t);kill(e);return}if(W.__thPen&&own(t)&&t.closest('.nbx-l.dr')&&!(zn&&t.closest('.pvroot.pvh'))){start(t);kill(e)}},true);
-W.addEventListener('pointermove',e=>{if(I.has(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!G)return;kill(e);const m=mid();if(G.zs){this.nbzMove(G.zs,m,m.d);return}if(G.zn&&T.size>=2)return;if(G.s)G.s.scrollTop-=m.y-G.ly;G.lx=m.x;G.ly=m.y;if(G.zn)return;const dx=m.x-G.x0,dy=m.y-G.y0;if(!G.tr&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){G.tr=true;const n=this._bkNav;try{if(n&&dx<0&&n.hasNext)n.next();else if(n&&dx>0&&n.hasPrev)n.prev()}catch(x){}}},true);
-const end=e=>{if(e.pointerType==='pen'){if(pd>0)pd--;return}if(I.delete(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.delete(e.pointerId);if(G){kill(e);if(T.size)start(e.target);else{fin();G=null;setTimeout(()=>{this._nbPinch=false},0)}}};
-W.addEventListener('pointerup',end,true);W.addEventListener('pointercancel',end,true)}
+document.addEventListener('pointerdown',e=>{const t=e.target,inS=!!(t&&t.closest&&t.closest('.bk-sheet')),zn=zone(t),tp=e.pointerType;
+if(tp==='pen'){W.__thPen=1;if(inS||zn){pen=1;penT=Date.now()}}
+if(e.isPrimary&&!(tp!=='pen'&&penOn()))reset(e);
+if(tp!=='touch'){if(!handOn(t,zn))return;if(tp==='mouse'&&e.button!==0)return;const B=(this.nbzBox(zn)||{}).pv||(zn.__z&&zn.__z.z>1.001)?this.nbzBegin(zn,{x:e.clientX,y:e.clientY},0):null;HP={id:e.pointerId,x:e.clientX,y:e.clientY,B,s:B?null:scr(t)};kill(e);return}
+if(!(inS||zn))return;
+if(penOn()&&(own(t)||zn)){I.add(e.pointerId);kill(e);return}
+if(!own(t)&&!G&&!zn)return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(T.size>=2){if(this._bkD){T.delete(e.pointerId);return}if(!G){try{this._nbCancel&&this._nbCancel()}catch(x){}}try{this._pvHd&&this._pvHd()}catch(x){}this._nbPinch=true;start(t);kill(e);return}
+if(handOn(t,zn)||(W.__thPen&&own(t)&&t.closest('.nbx-l.dr')&&!(zn&&t.closest('.pvroot.pvh')))){start(t);kill(e)}},true);
+W.addEventListener('pointermove',e=>{if(e.pointerType==='pen'){if(e.buttons)penT=Date.now();else pen=0}
+if(HP&&e.pointerId===HP.id){kill(e);if(HP.B)this.nbzMove(HP.B,{x:e.clientX,y:e.clientY},0);else pan(HP.s,e.clientX-HP.x,e.clientY-HP.y);HP.x=e.clientX;HP.y=e.clientY;return}
+if(I.has(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!G)return;kill(e);const m=mid();if(G.zs){this.nbzMove(G.zs,m,m.d);return}if(G.zn&&T.size>=2)return;pan(G.s,G.zn?m.x-G.lx:0,m.y-G.ly);G.lx=m.x;G.ly=m.y;if(G.zn)return;const dx=m.x-G.x0,dy=m.y-G.y0;if(!G.tr&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){G.tr=true;const n=this._bkNav;try{if(n&&dx<0&&n.hasNext)n.next();else if(n&&dx>0&&n.hasPrev)n.prev()}catch(x){}}},true);
+// Al soltar no se bloquea el evento: todos los demás controladores (paso de hoja, mano, herramientas)
+// deben recibirlo para cerrar su propio gesto.
+const end=e=>{if(e.pointerType==='pen'){pen=0;}
+if(HP&&e.pointerId===HP.id){if(HP.B)this.nbzEnd(HP.B);HP=null;return}
+if(I.delete(e.pointerId))return;if(!T.has(e.pointerId))return;T.delete(e.pointerId);if(G){if(T.size)start(e.target);else{fin();G=null;setTimeout(()=>{if(!T.size)this._nbPinch=false},0)}}};
+W.addEventListener('pointerup',end,true);W.addEventListener('pointercancel',end,true);try{this.nbSelX()}catch(x){}}
+// Selección de texto continua entre hojas del cuaderno de Scripts (herramienta Texto), como en Word:
+// arrastrar con mouse, lápiz o dedo (tras mantener pulsado) extiende la selección a las hojas
+// siguientes o anteriores y desplaza la vista sola al acercarse al borde. Cada hoja es un editor
+// independiente; mientras la selección cruza hojas, los editores quedan en solo lectura para que el
+// navegador no la recorte, y vuelven a ser editables con el siguiente toque o tecla.
+nbSelX(){if(this._nbSX)return;this._nbSX=1;const W=window,D=document;let X=null,xs=null,lastM=null,ctxT=0;
+const zone=t=>t&&t.closest&&t.closest('.ed-c>.nu.nbk-scr');
+const ok=t=>{const S=this.state;return t&&t.closest&&S.nbT==='write'&&!(S.svw&&S.svw.hand)&&!this._nbPinch&&!this._bkD&&zone(t)&&t.closest('.bk-sheet .rn-ed')&&!t.closest('img,a,input,button,select,textarea,[contenteditable="false"],.rn-tb,.rn-pop')};
+const eds=zn=>[...zn.querySelectorAll('.bk-sheet .rn-ed')];
+const cp=(x,y)=>{try{if(D.caretPositionFromPoint){const p=D.caretPositionFromPoint(x,y);if(p&&p.offsetNode)return{n:p.offsetNode,o:p.offset}}if(D.caretRangeFromPoint){const r=D.caretRangeFromPoint(x,y);if(r)return{n:r.startContainer,o:r.startOffset}}}catch(e){}return null};
+const edge=(ed,last)=>{const r=D.createRange();r.selectNodeContents(ed);r.collapse(!last);return{ed,n:r.startContainer,o:r.startOffset}};
+const pos=(x,y)=>{let best=null,bd=1e9;for(const ed of eds(X.zn)){const r=ed.getBoundingClientRect();if(!r.height)continue;const dx=x<r.left?r.left-x:x>r.right?x-r.right:0,dy=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0,dd=dy*3+dx;if(dd<bd){bd=dd;best={ed,r}}}
+if(!best)return null;const{ed,r}=best;if(y<r.top)return edge(ed,false);if(y>r.bottom)return edge(ed,true);const p=cp(Math.min(Math.max(x,r.left+1),r.right-1),y);if(p&&ed.contains(p.n))return{ed,...p};return edge(ed,x>r.left+r.width/2)};
+const txOff=(ed,n,o)=>{try{const r=D.createRange();r.selectNodeContents(ed);r.setEnd(n,o);return r.toString().length}catch(e){return 0}};
+const txAt=(ed,k)=>{const w=D.createTreeWalker(ed,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(k<=t.length)return{ed,n:t,o:k};k-=t.length}return edge(ed,true)};
+const anc=()=>{const a=X.a;if(a.n.isConnected&&a.ed.isConnected)return a;const L=eds(X.zn),ed=L[a.i];return ed?txAt(ed,a.k):null};
+const cross=on=>{if(on===!!xs)return;if(on){xs={zn:X.zn,L:eds(X.zn).map(e=>[e,e.getAttribute('contenteditable')])};xs.zn.classList.add('nbk-xsel');xs.L.forEach(([e])=>e.setAttribute('contenteditable','false'))}else{const z=xs;xs=null;z.zn.classList.remove('nbk-xsel');z.L.forEach(([e,v])=>{if(v==null)e.removeAttribute('contenteditable');else e.setAttribute('contenteditable',v)})}};
+const put=()=>{if(!X||!X.lp)return;const f=pos(X.lp.x,X.lp.y),a=anc();if(!f||!a)return;if(f.ed!==a.ed)cross(true);try{W.getSelection().setBaseAndExtent(a.n,a.o,f.n,f.o)}catch(e){}};
+const box=()=>{try{const B=this.nbzBox(X.zn);if(B&&(B.pv||(X.zn.__z&&X.zn.__z.z>1.001)))return B}catch(e){}return null};
+const tick=()=>{if(!X||!X.drag){if(X)X.raf=0;return}X.raf=W.requestAnimationFrame(tick);const zb=box();let top=0,bot=W.innerHeight;if(zb){const r=X.zn.getBoundingClientRect();top=Math.max(0,r.top);bot=Math.min(W.innerHeight,r.bottom)}
+const E=Math.min(64,(bot-top)/5),y=X.lp.y;let v=0;if(y<top+E)v=-Math.min(42,2+Math.pow((top+E-y)/E,1.6)*12);else if(y>bot-E)v=Math.min(42,2+Math.pow((y-(bot-E))/E,1.6)*12);if(!v)return;
+if(zb){const B=this.nbzBegin(X.zn,{x:0,y:0},0);this.nbzMove(B,{x:0,y:-v},0);X.B=B}else{const s=D.scrollingElement||D.documentElement;s.scrollTop+=v}put()};
+const stop=keep=>{if(!X)return;const x=X;X=null;if(x.tm)clearTimeout(x.tm);if(x.raf)W.cancelAnimationFrame(x.raf);if(x.B){try{this.nbzEnd(x.B)}catch(e){}}if(x.tp==='touch'&&x.drag)ctxT=Date.now();if(!keep)cross(false)};
+const begin=(e,tp)=>{const t=e.target,zn=zone(t);X={tp,id:e.pointerId,zn,x0:e.clientX,y0:e.clientY,lp:{x:e.clientX,y:e.clientY},drag:false,raf:0,B:null};const p=pos(e.clientX,e.clientY);if(!p){X=null;return false}
+X.a={...p,i:eds(zn).indexOf(p.ed),k:txOff(p.ed,p.n,p.o)};return true};
+const caret=()=>{const a=X.a;try{a.ed.focus({preventScroll:true})}catch(e){}try{W.getSelection().setBaseAndExtent(a.n,a.o,a.n,a.o)}catch(e){}};
+D.addEventListener('pointerdown',e=>{const t=e.target;if(xs&&!(X&&X.id===e.pointerId))cross(false);if(X&&X.id!==e.pointerId){stop(true);return}if(!e.isPrimary||!ok(t))return;const tp=e.pointerType;
+if(tp==='pen'){if(begin(e,'pen'))caret();return}
+if(tp==='touch'){if(!begin(e,'touch'))return;X.pend=true;X.tm=setTimeout(()=>{if(!X||!X.pend)return;if(this._nbPinch||this._bkD){stop();return}X.pend=false;X.drag=true;caret();if(!X.raf)X.raf=W.requestAnimationFrame(tick)},430)}},true);
+D.addEventListener('mousedown',e=>{if(X&&X.tp==='pen'){e.preventDefault();return}if(e.button!==0||e.shiftKey||!ok(e.target))return;const now=Date.now();const dbl=lastM&&now-lastM.t<450&&Math.abs(e.clientX-lastM.x)<6&&Math.abs(e.clientY-lastM.y)<6;lastM={t:now,x:e.clientX,y:e.clientY};if(dbl||e.detail>1)return;
+if(xs)cross(false);if(!begin(e,'mouse'))return;e.preventDefault();caret()},true);
+D.addEventListener('touchstart',e=>{if(X&&X.tp==='pen'&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
+D.addEventListener('touchmove',e=>{if(X&&(X.tp==='pen'||(X.tp==='touch'&&!X.pend))&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
+D.addEventListener('contextmenu',e=>{if((X&&X.tp==='touch')||Date.now()-ctxT<700)e.preventDefault()},true);
+D.addEventListener('selectstart',e=>{if(X&&X.drag&&xs)e.preventDefault()},true);
+W.addEventListener('pointermove',e=>{if(!X||e.pointerType!==X.tp||(X.tp!=='mouse'&&e.pointerId!==X.id))return;if(X.tp==='mouse'&&!(e.buttons&1)){stop(true);return}
+if(this._nbPinch){stop(true);return}const dx=e.clientX-X.x0,dy=e.clientY-X.y0;if(X.pend){if(Math.hypot(dx,dy)>10)stop();return}
+X.lp={x:e.clientX,y:e.clientY};if(!X.drag&&Math.hypot(dx,dy)>4){X.drag=true;if(!X.raf)X.raf=W.requestAnimationFrame(tick)}if(!X.drag)return;if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();put()},true);
+const up=e=>{if(!X||e.pointerType!==X.tp||(X.tp!=='mouse'&&e.pointerId!==X.id))return;if(X.drag&&e.type==='pointerup'){X.lp={x:e.clientX,y:e.clientY};put()}if(X.drag)e.stopImmediatePropagation();stop(true)};
+W.addEventListener('pointerup',up,true);W.addEventListener('pointercancel',up,true);
+W.addEventListener('blur',()=>stop(true));
+D.addEventListener('keydown',e=>{if(!xs)return;if((e.ctrlKey||e.metaKey)&&/^[ca]$/i.test(e.key))return;if(/^(Shift|Control|Meta|Alt|CapsLock)$/.test(e.key))return;cross(false)},true);
+const clip=e=>{if(!xs)return;const s=W.getSelection();if(!s.rangeCount)return;const R=s.getRangeAt(0),tx=[],hm=[];for(const[ed]of xs.L){const r=D.createRange();r.selectNodeContents(ed);if(R.compareBoundaryPoints(Range.END_TO_START,r)>=0||R.compareBoundaryPoints(Range.START_TO_END,r)<=0)continue;if(R.compareBoundaryPoints(Range.START_TO_START,r)>0)r.setStart(R.startContainer,R.startOffset);if(R.compareBoundaryPoints(Range.END_TO_END,r)<0)r.setEnd(R.endContainer,R.endOffset);const dv=D.createElement('div');dv.appendChild(r.cloneContents());hm.push(dv.innerHTML);tx.push(r.toString())}
+if(!tx.length)return;e.preventDefault();try{e.clipboardData.setData('text/plain',tx.join('\n\n'));e.clipboardData.setData('text/html',hm.join(''))}catch(x){}};
+D.addEventListener('copy',clip,true);D.addEventListener('cut',clip,true)}
 nbxHH(sh){`;
 
 // ---------- Estilos ----------
@@ -76,7 +145,7 @@ const CSS = [
   '.bk-sheet{touch-action:pan-y pinch-zoom!important}.bk-vp{touch-action:pan-y pinch-zoom}',
   // Scripts: el pellizco lo maneja el cuaderno (zoom propio), no el navegador; en la vista previa
   // la hoja no se desplaza sola, así que la mano y los dedos la mueven sin que el navegador los interrumpa.
-  '.ed-c>.nu.nbk-scr .bk-sheet{touch-action:pan-y!important}.app.pvx .ed-c.spv>.nu,.app.pvx .ed-c.spv>.nu .bk-sheet,.app.pvx .pvh .ed-c.spv *{touch-action:none!important}',
+  '.nbk-xsel .bk-sheet{-webkit-user-select:none!important;user-select:none!important}.nbk-xsel .bk-sheet .rn-ed,.nbk-xsel .bk-sheet .rn-ed *{-webkit-user-select:text!important;user-select:text!important}.nbk-xsel .bk-sheet .rn-ed{cursor:text}.ed-c>.nu.nbk-scr .bk-sheet{touch-action:pan-y!important}.app.pvx .ed-c.spv>.nu,.app.pvx .ed-c.spv>.nu .bk-sheet,.app.pvx .pvh .ed-c.spv *{touch-action:none!important}',
   // Controles de tamaño cómodo en pantallas táctiles.
   '@media(pointer:coarse){.wb-b{min-height:40px;min-width:40px}.hdl{width:22px;height:22px}.nbx-c .nbx-b{min-height:32px;min-width:30px}.nbx-gr{width:28px;height:28px;line-height:28px;font-size:15px}'
     + '.nbx-hd{width:24px;height:24px}.nbx-hd.se{right:-13px;bottom:-13px}.nbx-hd.nw{left:-13px;top:-13px}.nbx-hd.ne{right:-13px;top:-13px}.nbx-hd.sw{left:-13px;bottom:-13px}'
