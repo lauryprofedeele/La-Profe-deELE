@@ -44,7 +44,14 @@ else{B.h=nu.__z?nu.__z.h:nu.offsetHeight;B.lx=(m.x-r.left-c.x)/c.z;B.ly=(m.y-r.t
 nbzMove(B,m,d){let z=B.z0;if(B.d0>20&&d>20)z=B.z0*d/B.d0;const r=B.r,X=m.x-r.left,Y=m.y-r.top;
 if(B.pv){z=Math.max(.5,Math.min(3,z));const c=this.pvClamp(B.b,X-B.lx*z-r.width/2+.5*B.W*z,Y-B.ly*z-6,z);B.cur={z,x:c.px,y:c.py};const s=B.root.style;s.setProperty('--pn',String(z));s.setProperty('--px',c.px+'px');s.setProperty('--py',c.py+'px');return}
 z=Math.max(1,Math.min(4,z));let x=X-B.lx*z,y=Y-B.ly*z;x=Math.min(0,Math.max(r.width-B.W*z,x));y=Math.min(0,Math.max(Math.min(0,B.h-B.H*z),y));B.cur={z,x,y};this.nbzSet(B.nu,B.lw,z,x,y,B.h)}
-nbzSet(nu,lw,z,x,y,h){if(z>1.001){nu.__z={z,x,y,h};nu.classList.add('nbz-on');nu.style.height=h+'px';nu.style.overflow='hidden';nu.style.position='relative';lw.style.transformOrigin='0 0';lw.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'}else{nu.__z=null;nu.classList.remove('nbz-on');nu.style.height='';nu.style.overflow='';nu.style.position='';lw.style.transform='';lw.style.transformOrigin=''}}
+nbzSet(nu,lw,z,x,y,h){if(z>1.001){nu.__z={z,x,y,h};nu.classList.add('nbz-on');nu.style.height=h+'px';nu.style.overflow='hidden';nu.style.position='relative';lw.style.transformOrigin='0 0';lw.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'}else{nu.__z=null;nu.classList.remove('nbz-on');nu.style.height='';nu.style.overflow='';nu.style.position='';lw.style.transform='';lw.style.transformOrigin=''}try{this.tbPin()}catch(e){}}
+// Barra de herramientas siempre a mano: en la vista normal sin zoom la fija el CSS (sticky). Cuando el
+// cuaderno se mueve por transformaciones (vista previa ampliada o zoom de la vista normal) el sticky no
+// sirve, y aquí se desplaza la barra lo justo para que quede en el borde superior visible.
+tbPin(){const nu=document.querySelector('.ed-c>.nu.nbk-scr');if(!nu)return;const tb=nu.querySelector('.bk>.nbx-tbw');if(!tb)return;const B=this.nbzBox(nu),zN=!!(nu.__z&&nu.__z.z>1.001);if(!B||(!B.pv&&!zN)){if(tb.style.transform)tb.style.transform='';return}
+const off=el=>{let t=0,o=el;while(o&&o!==B.lw){t+=o.offsetTop;o=o.offsetParent}return t};const bk=tb.parentElement,t=off(tb),bt=off(bk);let z,y,top;
+if(B.pv){const c=this.nbzCur(B);z=c.z;y=6+c.y;top=6}else{z=nu.__z.z;y=nu.__z.y;top=Math.max(6,6-nu.getBoundingClientRect().top)}
+const cur=tb.style.transform?(parseFloat(tb.style.transform.slice(11))||0):0;let sh=Math.max(0,(top-(y+z*t))/z);sh=Math.min(sh,Math.max(0,bt+bk.offsetHeight-t-tb.offsetHeight));if(Math.abs(sh-cur)<.5)return;tb.style.transform=sh>.5?'translateY('+sh.toFixed(1)+'px)':''}
 nbzEnd(B){if(!B||!B.cur)return;const c=B.cur;if(B.pv){const pn=+c.z.toFixed(3),px=c.x,py=c.y;this.setState(q=>({svw:{...(q.svw||{}),pn,px,py}}))}else if(c.z<1.03)this.nbzSet(B.nu,B.lw,1,0,0,0)}
 nbTch(){if(this._nbTI)return;this._nbTI=1;const T=new Map(),I=new Set(),W=window;let G=null,HP=null,pen=0,penT=0;
 const kill=e=>{if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()};
@@ -84,7 +91,7 @@ if(I.has(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.set(e.poin
 const end=e=>{if(e.pointerType==='pen'){pen=0;}
 if(HP&&e.pointerId===HP.id){if(HP.B)this.nbzEnd(HP.B);HP=null;return}
 if(I.delete(e.pointerId))return;if(!T.has(e.pointerId))return;T.delete(e.pointerId);if(G){if(T.size)start(e.target);else{fin();G=null;setTimeout(()=>{if(!T.size)this._nbPinch=false},0)}}};
-W.addEventListener('pointerup',end,true);W.addEventListener('pointercancel',end,true);try{this.nbSelX()}catch(x){}}
+W.addEventListener('pointerup',end,true);W.addEventListener('pointercancel',end,true);try{this.nbSelX()}catch(x){}{let ro=null,rm=null;const pin=()=>{if(this._tbR)return;this._tbR=requestAnimationFrame(()=>{this._tbR=0;try{this.tbPin()}catch(e){}})};setInterval(()=>{const r=document.querySelector('.pvroot');if(r!==rm){if(ro)ro.disconnect();ro=null;rm=r;if(r){ro=new MutationObserver(()=>{try{this.tbPin()}catch(e){}});ro.observe(r,{attributes:true,attributeFilter:['style']})}}pin()},600);W.addEventListener('scroll',pin,{passive:true});W.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&this.state.scrWide&&this.state.view==='editor')this.setState({scrWide:false})});W.addEventListener('resize',pin)}}
 // Selección de texto continua entre hojas del cuaderno de Scripts (herramienta Texto), como en Word:
 // arrastrar con mouse, lápiz o dedo (tras mantener pulsado) extiende la selección a las hojas
 // siguientes o anteriores y desplaza la vista sola al acercarse al borde. Cada hoja es un editor
@@ -119,7 +126,7 @@ if(xs)cross(false);if(!begin(e,'mouse'))return;e.preventDefault();caret()},true)
 D.addEventListener('touchstart',e=>{if(X&&X.tp==='pen'&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
 D.addEventListener('touchmove',e=>{if(X&&(X.tp==='pen'||(X.tp==='touch'&&!X.pend))&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
 D.addEventListener('contextmenu',e=>{if((X&&X.tp==='touch')||Date.now()-ctxT<700)e.preventDefault()},true);
-D.addEventListener('selectstart',e=>{if(X&&X.drag&&xs)e.preventDefault()},true);
+D.addEventListener('selectstart',e=>{if(X&&(X.tp!=='mouse'||(X.drag&&xs)))e.preventDefault()},true);
 W.addEventListener('pointermove',e=>{if(!X||e.pointerType!==X.tp||(X.tp!=='mouse'&&e.pointerId!==X.id))return;if(X.tp==='mouse'&&!(e.buttons&1)){stop(true);return}
 if(this._nbPinch){stop(true);return}const dx=e.clientX-X.x0,dy=e.clientY-X.y0;if(X.pend){if(Math.hypot(dx,dy)>10)stop();return}
 X.lp={x:e.clientX,y:e.clientY};if(!X.drag&&Math.hypot(dx,dy)>4){X.drag=true;if(!X.raf)X.raf=W.requestAnimationFrame(tick)}if(!X.drag)return;if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();put()},true);
@@ -130,6 +137,24 @@ D.addEventListener('keydown',e=>{if(!xs)return;if((e.ctrlKey||e.metaKey)&&/^[ca]
 const clip=e=>{if(!xs)return;const s=W.getSelection();if(!s.rangeCount)return;const R=s.getRangeAt(0),tx=[],hm=[];for(const[ed]of xs.L){const r=D.createRange();r.selectNodeContents(ed);if(R.compareBoundaryPoints(Range.END_TO_START,r)>=0||R.compareBoundaryPoints(Range.START_TO_END,r)<=0)continue;if(R.compareBoundaryPoints(Range.START_TO_START,r)>0)r.setStart(R.startContainer,R.startOffset);if(R.compareBoundaryPoints(Range.END_TO_END,r)<0)r.setEnd(R.endContainer,R.endOffset);const dv=D.createElement('div');dv.appendChild(r.cloneContents());hm.push(dv.innerHTML);tx.push(r.toString())}
 if(!tx.length)return;e.preventDefault();try{e.clipboardData.setData('text/plain',tx.join('\n\n'));e.clipboardData.setData('text/html',hm.join(''))}catch(x){}};
 D.addEventListener('copy',clip,true);D.addEventListener('cut',clip,true)}
+// Piezas del volteo: si la diapositiva tiene hojas al lado se voltea el conjunto completo; si no, la hoja.
+// La geometría se calcula al crear cada pieza, porque al retroceder la hoja nueva puede tener otra forma.
+bkParts2(sh0){try{this.nbvIdentity()}catch(x){}const sh=sh0||document.querySelector('.bk-sheet'),desk=sh&&sh.closest('.bk-desk');if(!sh||!desk)return null;
+const geo=s=>{const dk=(s&&s.isConnected&&s.closest('.bk-desk'))||(desk.isConnected?desk:document.querySelector('.bk-desk'));if(!dk)return null;const m=!!dk.querySelector(':scope>.nbk-side');const src=m?dk:(s&&s.isConnected&&s.closest('.bk-desk')===dk?s:dk.querySelector(':scope>.bk-sheet'));if(!src)return null;return{dk,src,W:src.offsetWidth,H:src.offsetHeight,X:m?0:src.offsetLeft,Y:m?0:src.offsetTop}};
+const cl=g=>{const c=g.src.cloneNode(true);c.querySelectorAll(':scope>[aria-hidden="true"]').forEach(e=>{if(e.tagName==='DIV')e.remove()});c.querySelectorAll('[data-nid],[data-rk]').forEach(e=>{e.removeAttribute('data-nid');e.removeAttribute('data-rk')});c.querySelectorAll('[contenteditable],[tabindex]').forEach(e=>{e.removeAttribute('contenteditable');e.removeAttribute('tabindex')});c.querySelectorAll('.bk-cr,.bk-pgn').forEach(e=>e.remove());c.setAttribute('aria-hidden','true');c.style.cssText='position:absolute;left:0;top:0;margin:0;width:'+g.W+'px;height:'+g.H+'px;min-height:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none';const sd=document.createElement('div');sd.className='bk-lsh';sd.style.cssText='position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(91,45,142,0) 55%,rgba(91,45,142,.16));opacity:.6';c.appendChild(sd);return c};
+const box=(g,z)=>{const l=document.createElement('div');l.setAttribute('aria-hidden','true');l.style.cssText='position:absolute;z-index:'+z+';pointer-events:none;left:'+g.X+'px;top:'+g.Y+'px;width:'+g.W+'px;height:'+g.H+'px';return l};
+const leaf=src=>{const g=geo(src);if(!g)throw new Error('sin hoja');const l=box(g,6);l.style.transformOrigin='left center';l.style.transformStyle='preserve-3d';l.style.willChange='transform';if(g.W*g.H<900000)l.style.filter='drop-shadow(-6px 4px 10px rgba(91,45,142,.22))';const b=document.createElement('div');b.style.cssText='position:absolute;inset:0;border-radius:18px 8px 8px 18px;background:linear-gradient(90deg,#efe5dc,#fbf6ee 40%,#fffdf7);border:1px solid #ecdff6;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg)';l.appendChild(cl(g));l.appendChild(b);g.dk.appendChild(l);return l};
+const hold=src=>{const g=geo(src);if(!g)throw new Error('sin hoja');const h=box(g,5);h.appendChild(cl(g));g.dk.appendChild(h);return h};
+const g0=geo(sh);if(!g0)return null;return{sh,desk,W:g0.W,H:g0.H,cl:s=>cl(geo(s)||g0),leaf,hold}}
+// Volteo con los botones, el teclado o el índice: avanzar levanta la hoja hacia la izquierda; retroceder
+// trae la hoja anterior desde la izquierda (el mismo movimiento al revés, misma duración).
+bkFlip2(dir,apply){const a0=apply;let n=0;apply=()=>{if(n++)return;a0()};const red=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(this._bkFl||this._bkD||red||!Element.prototype.animate){apply();setTimeout(()=>{try{this.bkTh()}catch(x){}},160);return}
+let P=null;try{P=this.bkParts2(null)}catch(x){}if(!P){apply();setTimeout(()=>{try{this.bkTh()}catch(x){}},160);return}
+this._bkFl=true;this._bkFlT=Date.now();let fin=false;const done=(...els)=>{if(fin)return;fin=true;els.forEach(e=>{try{e&&e.remove()}catch(x){}});this._bkFl=false;try{this.bkTh()}catch(x){}};
+const opt={duration:760,easing:'cubic-bezier(.45,.05,.25,1)',fill:'forwards'};
+try{if(dir==='n'){const l=P.leaf(P.sh);apply();const a=l.animate([{transform:'rotateY(0deg)',opacity:1},{transform:'rotateY(-90deg)',opacity:1,offset:.5},{transform:'rotateY(-178deg)',opacity:.35}],opt);a.onfinish=()=>done(l);a.oncancel=()=>done(l);setTimeout(()=>done(l),opt.duration+600)}
+else{const h=P.hold(P.sh);apply();setTimeout(()=>{let l=null;try{const ns=document.querySelector('.bk-sheet');l=P.leaf(ns);l.style.transform='rotateY(-178deg)';const a=l.animate([{transform:'rotateY(-178deg)',opacity:.35},{transform:'rotateY(-90deg)',opacity:1,offset:.5},{transform:'rotateY(0deg)',opacity:1}],opt);a.onfinish=()=>done(l,h);a.oncancel=()=>done(l,h);setTimeout(()=>done(l,h),opt.duration+600)}catch(e){done(l,h)}},60)}}catch(e){done();apply()}}
 nbxHH(sh){`;
 
 // ---------- Estilos ----------
@@ -145,7 +170,7 @@ const CSS = [
   '.bk-sheet{touch-action:pan-y pinch-zoom!important}.bk-vp{touch-action:pan-y pinch-zoom}',
   // Scripts: el pellizco lo maneja el cuaderno (zoom propio), no el navegador; en la vista previa
   // la hoja no se desplaza sola, así que la mano y los dedos la mueven sin que el navegador los interrumpa.
-  '.nbk-xsel .bk-sheet{-webkit-user-select:none!important;user-select:none!important}.nbk-xsel .bk-sheet .rn-ed,.nbk-xsel .bk-sheet .rn-ed *{-webkit-user-select:text!important;user-select:text!important}.nbk-xsel .bk-sheet .rn-ed{cursor:text}.ed-c>.nu.nbk-scr .bk-sheet{touch-action:pan-y!important}.app.pvx .ed-c.spv>.nu,.app.pvx .ed-c.spv>.nu .bk-sheet,.app.pvx .pvh .ed-c.spv *{touch-action:none!important}',
+  '.app.scr-wide>aside.sb,.app.scr-wide>.mbk{display:none!important}.app.scr-wide>main.main{flex:1 1 auto!important;max-width:none!important;width:auto!important;margin-left:0!important;padding-bottom:0}.pvb.pvb-wide.on{background:linear-gradient(135deg,#8a3fc4,#b0368f);color:#fff;border-color:transparent}.ed-c>.nu.nbk-scr .bk>.nbx-tbw{position:-webkit-sticky;position:sticky;top:6px;z-index:30}.nbk-xsel .bk-sheet{-webkit-user-select:none!important;user-select:none!important}.nbk-xsel .bk-sheet .rn-ed,.nbk-xsel .bk-sheet .rn-ed *{-webkit-user-select:text!important;user-select:text!important}.nbk-xsel .bk-sheet .rn-ed{cursor:text}.ed-c>.nu.nbk-scr .bk-sheet{touch-action:pan-y!important}.app.pvx .ed-c.spv>.nu,.app.pvx .ed-c.spv>.nu .bk-sheet,.app.pvx .pvh .ed-c.spv *{touch-action:none!important}',
   // Controles de tamaño cómodo en pantallas táctiles.
   '@media(pointer:coarse){.wb-b{min-height:40px;min-width:40px}.hdl{width:22px;height:22px}.nbx-c .nbx-b{min-height:32px;min-width:30px}.nbx-gr{width:28px;height:28px;line-height:28px;font-size:15px}'
     + '.nbx-hd{width:24px;height:24px}.nbx-hd.se{right:-13px;bottom:-13px}.nbx-hd.nw{left:-13px;top:-13px}.nbx-hd.ne{right:-13px;top:-13px}.nbx-hd.sw{left:-13px;bottom:-13px}'

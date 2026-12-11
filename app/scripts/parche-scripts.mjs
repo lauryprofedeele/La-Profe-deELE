@@ -46,7 +46,12 @@ export const PARCHES_SCRIPTS = [
   ['const D=this._bkD={dir};', 'const D=this._bkD={dir,id:e.pointerId};'],
   ["window.addEventListener('pointercancel',up);if(first)calc(first)}", "window.addEventListener('pointercancel',up);D.up=up;D.live=()=>live;if(first)calc(first)}"],
   // Cada animación de paso de hoja aplica el cambio de página una sola vez, aunque la animación falle.
-  ['bkFlip(dir,apply){try{this.nbvIdentity()}catch(x){}', 'bkFlip(dir,apply){{const a0=apply;let n=0;apply=()=>{if(n++)return;a0()}}try{this.nbvIdentity()}catch(x){}'],
+  // Volteo de hoja (todos los cuadernos): se usa bkFlip2/bkParts2 (en parches-tactil), que también anima
+  // las diapositivas con hojas al lado y hace el volteo inverso con la misma duración al retroceder.
+  ['bkFlip(dir,apply){try{this.nbvIdentity()}catch(x){}', 'bkFlip(dir,apply){return this.bkFlip2(dir,apply)}bkFlipV(dir,apply){{const a0=apply;let n=0;apply=()=>{if(n++)return;a0()}}try{this.nbvIdentity()}catch(x){}'],
+  ['bkParts(sh0){', 'bkParts(sh0){return this.bkParts2(sh0)}bkPartsV(sh0){'],
+  // Las hojas al lado también permiten pasar de diapositiva deslizando (antes no respondían y parecía bloqueado).
+  ['b.sw=()=>{};b.dnN=', 'b.sw=e=>this.bkSw(e,navO);b.dnN='],
   ['this._bkFl=true;const W=sh.offsetWidth', 'this._bkFl=true;this._bkFlT=Date.now();const W=sh.offsetWidth'],
   ['bkSlide(dir,apply){let sh=null;', 'bkSlide(dir,apply){{const a0=apply;let n=0;apply=()=>{if(n++)return;a0()}}let sh=null;'],
 
@@ -57,4 +62,12 @@ export const PARCHES_SCRIPTS = [
   ['if(ae&&ae.isContentEditable)ae.blur()}catch(x){}}this.setState({nbT:k,', "if(ae&&ae.isContentEditable)ae.blur()}catch(x){}}this.setState({svw:{...(this.state.svw||{}),hand:false},nbT:k,"],
   ['ae.blur()}catch(x){}this.nbxPrune();this.setState({nbT:k,', "ae.blur()}catch(x){}this.nbxPrune();this.setState({svw:{...(this.state.svw||{}),hand:false},nbT:k,"],
   ["const TB={g1:[byId(tools,'select')],", "const TB={g1:[byId(tools,'select')].concat(byId(tools,'hand')?[byId(tools,'hand')]:[]),"],
+
+  // 8. Vista ampliada en Editar Scripts: botón solo con icono junto a «Vista previa». Oculta el menú
+  //    lateral (o la barra inferior en el celular) y el editor ocupa todo el ancho. No usa la capa fija
+  //    de la pizarra porque cambiaría el desplazamiento de la página del que dependen la barra fija y la
+  //    selección entre hojas. Se sale con el mismo botón o con Esc.
+  ['Vista previa</button><button type="button" class="pvb pvb-ed"', 'Vista previa</button><button type="button" class="pvb pvb-ed pvb-wide {{scrWideC}}" title="{{scrWideT}}" aria-label="{{scrWideT}}" aria-pressed="{{scrWideP}}" onClick="{{scrWideTg}}"><sc-if value="{{scrWideOff}}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></sc-if><sc-if value="{{scrWideOn}}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"></path></svg></sc-if></button><button type="button" class="pvb pvb-ed"'],
+  ['toPreview:this.goPv({sp:true}),', "toPreview:this.goPv({sp:true}),scrWideOn:!!S.scrWide,scrWideOff:!S.scrWide,scrWideC:S.scrWide?'on':'',scrWideP:String(!!S.scrWide),scrWideT:S.scrWide?'Salir de la vista ampliada':'Vista ampliada',scrWideTg:()=>this.setState(z=>({scrWide:!z.scrWide})),"],
+  ["appCls:(S.view==='pizarra'?", "appCls:(S.scrWide&&S.view==='editor'?'scr-wide ':'')+(S.view==='pizarra'?"],
 ];
