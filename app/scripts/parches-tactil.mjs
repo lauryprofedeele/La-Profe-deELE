@@ -11,14 +11,21 @@
 //    dibujar y solo navega, y los toques de la palma mientras se escribe se ignoran.
 
 // ---------- Pizarra (clase WB) ----------
-const WB_INIT = String.raw`tchInit(){const st=this.stage,T=new Map(),I=new Set(),W=window;let G=null,pd=0;try{this._co=!!(W.matchMedia&&W.matchMedia('(pointer:coarse)').matches)}catch(x){}
+const WB_INIT = String.raw`tchInit(){const st=this.stage,wr=this.wrap,T=new Map(),I=new Set(),W=window;let G=null,pd=0,H=null,RP=0;try{this._co=!!(W.matchMedia&&W.matchMedia('(pointer:coarse)').matches)}catch(x){}
 const kill=e=>{if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()};
 const nav=()=>this.canEdit()&&['sel','hand','laser','reveal'].indexOf(this.u.tool)<0;
 const mid=()=>{const a=[...T.values()],n=a.length||1;return{x:a.reduce((s,p)=>s+p.x,0)/n,y:a.reduce((s,p)=>s+p.y,0)/n,d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0}};
-const start=()=>{const m=mid();G={d0:m.d,z0:this.u.z,lx:m.x,ly:m.y}};
-st.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){W.__thPen=1;pd++;return}if(e.pointerType!=='touch')return;if(pd>0){I.add(e.pointerId);kill(e);return}T.set(e.pointerId,{x:e.clientX,y:e.clientY});if(T.size>=2){if(!G)this.tchCancel();start();kill(e);return}if(W.__thPen&&nav()){start();kill(e)}},true);
-W.addEventListener('pointermove',e=>{if(I.has(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!G)return;kill(e);const m=mid();if(T.size>=2&&G.d0>20&&m.d>20){const z=G.z0*m.d/G.d0;if(Math.abs(z-this.u.z)>.02)this.setZoom(z,m.x,m.y)}const w=this.wrap;w.scrollLeft-=m.x-G.lx;w.scrollTop-=m.y-G.ly;G.lx=m.x;G.ly=m.y},true);
-const end=e=>{if(e.pointerType==='pen'){if(pd>0)pd--;return}if(I.delete(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.delete(e.pointerId);if(G){if(T.size)start();else G=null}};
+const start=()=>{const m=mid(),pz=!!(G&&G.pz);G={d0:m.d,z0:this.u.z,lx:m.x,ly:m.y,sc:null,pz}};
+const scr=()=>{for(let e=wr.parentElement;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight+1)return e}return document.scrollingElement||document.documentElement};
+const rel=go=>{const h=H;if(!h)return;H=null;clearTimeout(h.t);if(!go)return;const e=h.e;RP=1;try{e.target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,composed:true,pointerId:e.pointerId,pointerType:'touch',isPrimary:e.isPrimary,clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,button:0,buttons:1,pressure:e.pressure||.5,width:e.width,height:e.height}))}catch(x){}RP=0};
+wr.style.touchAction='none';
+wr.addEventListener('pointerdown',e=>{if(RP)return;if(e.pointerType==='pen'){W.__thPen=1;pd++;return}if(e.pointerType!=='touch')return;if(e.isPrimary){T.clear();I.clear();G=null;rel(false)}if(pd>0){I.add(e.pointerId);kill(e);return}T.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(T.size>=2){rel(false);if(!G)this.tchCancel();start();G.pz=true;kill(e);return}
+const onSt=st.contains(e.target),ro=!this.canEdit()&&this.u.tool!=='hand'&&this.u.tool!=='laser';
+if(!onSt||ro||(W.__thPen&&nav())){start();kill(e);return}
+if(this.canEdit()){H={e,x:e.clientX,y:e.clientY,t:['text','note','er','reveal'].indexOf(this.u.tool)<0?setTimeout(()=>rel(true),120):0};kill(e)}},true);
+W.addEventListener('pointermove',e=>{if(I.has(e.pointerId)){kill(e);return}if(!T.has(e.pointerId))return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});if(H&&H.e.pointerId===e.pointerId){if(Math.hypot(e.clientX-H.x,e.clientY-H.y)>8)rel(true);else{kill(e);return}}if(!G)return;kill(e);const m=mid(),dx=m.x-G.lx,dy=m.y-G.ly;G.lx=m.x;G.ly=m.y;if(T.size>=2&&G.d0>20&&m.d>20){const z=G.z0*m.d/G.d0;if(Math.abs(z-this.u.z)>.01)this.setZoom(z,m.x,m.y)}if(T.size<2&&!G.pz&&this.u.z<=1){const s=G.sc||(G.sc=scr());s.scrollTop-=dy;return}wr.scrollLeft-=dx;wr.scrollTop-=dy},true);
+const end=e=>{if(e.pointerType==='pen'){if(pd>0)pd--;return}if(I.delete(e.pointerId)){kill(e);return}if(H&&H.e.pointerId===e.pointerId)rel(e.type==='pointerup');if(!T.has(e.pointerId))return;T.delete(e.pointerId);if(G){if(T.size)start();else G=null}};
 W.addEventListener('pointerup',end,true);W.addEventListener('pointercancel',end,true)}
 tchCancel(){const g=this.g;if(!g)return;this.g=null;try{if((g.k==='draw'||g.k==='shape')&&g.o){this.remove(g.o.id);const hh=this.hs[this.key];if(hh&&hh.p.length)hh.p.pop()}else if((g.k==='mv'||g.k==='rz')&&g.orig&&g.o){const o=g.o;Object.keys(o).forEach(k=>{delete o[k]});Object.assign(o,clone(g.orig));this.upd(o)}else if(g.k==='er'&&g.ch){this.commit();this.buildTop()}else if(g.k==='laser')this.lz(null)}catch(x){}this.renderSel();this.renderProps()}
 fitTop(){const T=this.top`;

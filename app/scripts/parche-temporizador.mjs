@@ -55,7 +55,13 @@ const CSS = `
 .tm-pop.on{display:flex}
 .tm-pop-op{top:8.1em;left:50%;transform:translateX(-50%);white-space:nowrap}
 .tm-pop-op .tm-ck{width:1.9em;height:1.9em;border-radius:50%;background:conic-gradient(#d6d1e6 25%,#fff 0 50%,#d6d1e6 0 75%,#fff 0) 0 0/.7em .7em;box-shadow:inset 0 0 0 .12em #fff,0 0 0 .08em var(--b2)}
-.tm-pop-op input{width:9em;accent-color:var(--ac);margin:0;touch-action:pan-x;height:2.2em}
+.tm>:not(.tm-pop){opacity:var(--op,1)}
+.tm .tm-pop-op input.tm-rg{-webkit-appearance:none;appearance:none;display:block;width:9.5em!important;height:2.2em!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none;cursor:pointer;touch-action:none;--v:100%}
+.tm .tm-rg::-webkit-slider-runnable-track{height:.7em;border-radius:1em;background:linear-gradient(90deg,var(--p1),var(--p2)) 0 0/var(--v) 100% no-repeat,rgba(110,90,160,.2)}
+.tm .tm-rg::-moz-range-track{height:.7em;border-radius:1em;background:rgba(110,90,160,.2)}.tm .tm-rg::-moz-range-progress{height:.7em;border-radius:1em;background:linear-gradient(90deg,var(--p1),var(--p2))}
+.tm .tm-rg::-webkit-slider-thumb{-webkit-appearance:none;width:1.9em;height:1.9em;margin-top:-.6em;border:0;border-radius:50%;background:linear-gradient(160deg,#fff,var(--b2));box-shadow:0 .15em .45em rgba(60,40,110,.4),inset 0 0 0 .13em #fff}
+.tm .tm-rg::-moz-range-thumb{width:1.9em;height:1.9em;border:0;border-radius:50%;background:linear-gradient(160deg,#fff,var(--b2));box-shadow:0 .15em .45em rgba(60,40,110,.4)}
+.tm .tm-rg:focus-visible{outline:.15em solid var(--ac);outline-offset:.2em;border-radius:1em!important}
 .tm-pop-op b{font-size:1.25em;min-width:2.8em;text-align:right;color:var(--ink)}
 .tm-pop-th.lf{left:auto;right:20.6em}
 .tm-pop-th{top:3.4em;left:20.6em;flex-direction:column;gap:.55em}
@@ -75,7 +81,7 @@ cf(){try{return Object.assign({},(this.H.tmGet&&this.H.tmGet())||{})}catch(e){re
 sv(p){try{this.H.tmSet&&this.H.tmSet(p)}catch(e){}}
 th(){const t=this.cf().th;return THTimer.TH.some(x=>x[0]===t)?t:((this.H.tmDef&&this.H.tmDef())||'celeste')}
 toggle(){this.open?this.close():this.show()}
-show(){if(!this.el)this.build();this.open=true;this.el.style.display='';this.paint();this.place();this.onTg&&this.onTg()}
+show(){if(!this.el)this.build();if(+this.cf().op===0)this.sv({op:100});this.open=true;this.el.style.display='';this.paint();this.place();this.onTg&&this.onTg()}
 close(){this.open=false;this.pop(null);try{this.T.blur()}catch(e){}if(this.el)this.el.style.display='none';this.onTg&&this.onTg()}
 fmt(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 parse(v){v=String(v||'').trim();let m=0,s=0;if(v.indexOf(':')>=0){const p=v.split(':');m=parseInt(p[0]||'0',10);s=parseInt(p[1]||'0',10)}else{const d=v.replace(/\D/g,'');if(!d)return null;if(d.length<=2)m=parseInt(d,10);else{m=parseInt(d.slice(0,-2),10);s=parseInt(d.slice(-2),10)}}if(!isFinite(m)||!isFinite(s)||m<0||s<0)return null;if(s>59){m+=Math.floor(s/60);s=s%60}const t=Math.min(99*60+59,m*60+s);return t>0?t:null}
@@ -86,7 +92,7 @@ el.innerHTML='<div class="tm-ring"></div><div class="tm-disc"><span class="tm-sp
 +'<button type="button" class="tm-b tm-pin" title="Fijar en la pantalla">'+I.pin+'</button>'
 +'<button type="button" class="tm-b tm-op" aria-label="Transparencia" title="Transparencia" aria-haspopup="true">'+I.op+'</button>'
 +'<button type="button" class="tm-b tm-pal" aria-label="Tema de color" title="Tema de color" aria-haspopup="true">'+I.pal+'</button>'
-+'<div class="tm-pop tm-pop-op"><span class="tm-ck" aria-hidden="true"></span><input type="range" min="10" max="100" step="5" aria-label="Opacidad del temporizador"><b></b></div>'
++'<div class="tm-pop tm-pop-op"><span class="tm-ck" aria-hidden="true"></span><input type="range" class="tm-rg" min="0" max="100" step="1" aria-label="Opacidad del temporizador"><b></b></div>'
 +'<div class="tm-pop tm-pop-th" role="menu"><b>Tema</b><div class="tm-sws">'+THTimer.TH.map(t=>'<button type="button" role="menuitemradio" class="tm-sw" data-th="'+t[0]+'" title="'+t[1]+'" aria-label="Tema '+t[1]+'" style="background:'+t[2]+'"></button>').join('')+'</div></div>'
 +'<div class="tm-tw"><input class="tm-t" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="5" aria-label="Tiempo en minutos y segundos (MM:SS). Pulsa para escribirlo"></div>'
 +'<div class="tm-msg" aria-live="polite"></div>'
@@ -101,7 +107,7 @@ q('.tm-x').onclick=()=>this.close();
 this.PN.onclick=()=>{this.sv({pin:!this.cf().pin});this.paint()};
 q('.tm-op').onclick=()=>this.pop(this.pp==='op'?null:'op');
 q('.tm-pal').onclick=()=>this.pop(this.pp==='th'?null:'th');
-this.OR.addEventListener('input',()=>{const v=+this.OR.value;this.el.style.opacity=String(v/100);this.OB.textContent=v+'%'});
+this.OR.addEventListener('input',()=>{const v=+this.OR.value;this.op(v)});
 this.OR.addEventListener('change',()=>this.sv({op:+this.OR.value}));
 el.querySelectorAll('.tm-sw').forEach(b=>b.onclick=()=>{this.sv({th:b.getAttribute('data-th')});this.pop(null);this.paint()});
 q('.tm-rs').onclick=()=>this.reset();
@@ -113,14 +119,15 @@ T.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();T.blur()
 T.addEventListener('blur',()=>{if(!this.ed)return;this.ed=0;if(this._esc){this._esc=0;this.paint();return}this.commit();this.paint()});
 this.drag(q('.tm-grip'),'mv');this.drag(q('.tm-rz'),'rz');
 this.r.appendChild(el);try{new ResizeObserver(()=>{if(this.open)this.place()}).observe(this.r)}catch(e){}}
+op(v){v=Math.max(0,Math.min(100,Math.round(+v)));this.el.style.setProperty('--op',String(v/100));this.OR.style.setProperty('--v',v+'%');this.OB.textContent=v+'%'}
 pop(k){this.pp=k;if(!this.el)return;this.el.querySelector('.tm-pop-op').classList.toggle('on',k==='op');this.el.querySelector('.tm-pop-th').classList.toggle('on',k==='th');this.el.querySelector('.tm-op').classList.toggle('on',k==='op');this.el.querySelector('.tm-pal').classList.toggle('on',k==='th');this.el.querySelector('.tm-op').setAttribute('aria-expanded',String(k==='op'));this.el.querySelector('.tm-pal').setAttribute('aria-expanded',String(k==='th'));if(k==='th'){const p=this.el.querySelector('.tm-pop-th');p.classList.remove('lf');const R=this.r.getBoundingClientRect();if(p.getBoundingClientRect().right>R.right-4)p.classList.add('lf')}}
-paint(){const el=this.el;if(!el)return;const c=this.cf(),th=this.th(),I=THTimer.I,snd=c.snd!==false,op=Math.max(10,Math.min(100,+c.op||100));
+paint(){const el=this.el;if(!el)return;const c=this.cf(),th=this.th(),I=THTimer.I,snd=c.snd!==false,op=c.op==null||!isFinite(+c.op)?100:Math.max(0,Math.min(100,Math.round(+c.op)));
 el.className='tm tm-'+th+(c.pin?' pin':'')+(this.done?' done':'')+(this.run?' run':'');
 if(!this.ed)this.T.value=this.fmt(this.rem);
 this.PL.innerHTML=this.run?I.pause:I.play;this.PL.setAttribute('aria-label',this.run?'Pausar':(this.rem<this.dur&&this.rem>0?'Reanudar':'Iniciar'));this.PL.title=this.PL.getAttribute('aria-label');
 this.SN.innerHTML=snd?I.son:I.soff;this.SN.setAttribute('aria-label',snd?'Sonido activado':'Sonido desactivado');this.SN.title=snd?'Sonido al terminar: activado':'Sonido al terminar: desactivado';this.SN.setAttribute('aria-pressed',String(snd));
 this.PN.classList.toggle('on',!!c.pin);this.PN.setAttribute('aria-pressed',String(!!c.pin));this.PN.setAttribute('aria-label',c.pin?'Desfijar el temporizador':'Fijar el temporizador');this.PN.title=c.pin?'Fijado · pulsa para poder moverlo':'Fijar en la pantalla';
-this.OR.value=String(op);this.OB.textContent=op+'%';el.style.opacity=String(op/100);
+this.OR.value=String(op);this.op(op);
 el.querySelectorAll('.tm-sw').forEach(b=>{const on=b.getAttribute('data-th')===th;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});
 this.M.textContent=this.done?'¡Se acabó el tiempo!':''}
 lim(){const R=this.r,w=R.clientWidth||innerWidth,h=Math.max(R.clientHeight||0,240);return{w,h,max:Math.max(170,Math.min(560,w-8,h-4))}}
@@ -142,9 +149,9 @@ THTimer.TH=[['celeste','Celeste y lila','linear-gradient(135deg,#a9dcff,#c9b8f5)
 
 export const PARCHES_TEMPORIZADOR = [
   // Componente (antes de la clase de la pizarra, en el mismo ámbito).
-  ['class WB{', JS.replace('__TM_I__', JSON.stringify(I)).replace('__TM_CSS__', JSON.stringify(CSS)) + 'class WB{'],
+  ['class WB{', 'ICO.timer=IC(\'<circle cx="12" cy="13.5" r="7" fill="currentColor" fill-opacity=".14"/><path d="M12 13.5V9.6"/><path d="M12 13.5l2.7 1.7"/><path d="M9.8 3h4.4"/><path d="M12 3v3.5"/><path d="M18.1 6.9l1.5-1.5"/>\');\n' + JS.replace('__TM_I__', JSON.stringify(I)).replace('__TM_CSS__', JSON.stringify(CSS)) + 'class WB{'],
   // Botón ⏱️ en la barra de la pizarra, junto al puntero láser.
-  [`T.append(B('laser','i:laser','Puntero láser'),sep(),`, `T.append(B('laser','i:laser','Puntero láser'),this.btn('⏱️','Temporizador',()=>this.tmTg(),{on:!!(this.tm&&this.tm.open),tip:this.tm&&this.tm.open?'Cerrar el temporizador':'Temporizador'}),sep(),`],
+  [`T.append(B('laser','i:laser','Puntero láser'),sep(),`, `T.append(B('laser','i:laser','Puntero láser'),this.btn('i:timer','Temporizador',()=>this.tmTg(),{on:!!(this.tm&&this.tm.open),tip:this.tm&&this.tm.open?'Cerrar el temporizador':'Temporizador'}),sep(),`],
   ['tchInit(){', `tmTg(){if(!this.tm)this.tm=new THTimer(this.main||this.r,this.H,()=>this.buildTop());this.tm.toggle()}\ntchInit(){`],
   // Preferencias por profesor (en su configuración, que se guarda en su cuenta).
   ['wbH(){return{', `wbH(){return{tmGet:()=>((this.state.cfg||{}).tm)||{},tmSet:p=>this.setState(s=>({cfg:{...(s.cfg||{}),tm:{...((s.cfg||{}).tm||{}),...p}}})),tmDef:()=>((this.state.cfg||{}).marca==='laury'?'rosa':'celeste'),`],
