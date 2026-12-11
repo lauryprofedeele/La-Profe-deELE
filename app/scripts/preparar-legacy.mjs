@@ -57,6 +57,28 @@ const PARCHES = [
   // Nombre de cada diapositiva: ya se podía cambiar pulsando el título; se añade un lápiz visible.
   [`hCls:canRen?'ren':'',hTip:canRen?'Clic para cambiar el nombre de la hoja':''`, `canRen,hCls:canRen?'ren':'',hTip:canRen?(xs?'Clic para cambiar el nombre de la hoja':'Clic para cambiar el nombre de la diapositiva'):''`],
   [`onClick="{{scr.nu.bk.sx.start}}">Script · {{scr.nu.bk.sx.title}}</h2>`, `onClick="{{scr.nu.bk.sx.start}}">Script · {{scr.nu.bk.sx.title}}</h2><sc-if value="{{scr.nu.bk.sx.canRen}}"><button type="button" class="vb-ic" title="Cambiar el nombre" aria-label="Cambiar el nombre" onClick="{{scr.nu.bk.sx.start}}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></button></sc-if>`],
+  // ---- Uso en tablet (cuadernos: Scripts y demás) ----
+  // 1) Pegado enriquecido: en tablets el HTML a veces solo llega como elemento del portapapeles
+  //    (getAsString) y no por getData; si no hay HTML, el texto de Notion con Markdown se convierte.
+  ['rpPaste(e){', String.raw`rpPaste(e){try{const cd=e.clipboardData||window.clipboardData;if(cd&&!cd.getData('text/html')){const t=cd.getData('text/plain')||'',hi=Array.from(cd.items||[]).find(x=>x.kind==='string'&&x.type==='text/html'),ins=o=>{if(!(o&&o.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').trim()&&document.execCommand('insertHTML',false,o))&&t)document.execCommand('insertText',false,t)},mdh=()=>/\*\*[^*\n]+\*\*|(^|\n)\s{0,3}#{1,6}\s|(^|\n)\s*([-*+•]|\d+[.)])\s|\[[^\]\n]+\]\(https?:|__[^_\n]+__|(^|\n)\s*>\s/.test(t)?this.rnSan(this.md(t)):'';if(hi){e.preventDefault();let r=null;try{const s=getSelection();if(s.rangeCount)r=s.getRangeAt(0).cloneRange()}catch(x){}hi.getAsString(h=>{try{if(r){const s=getSelection();s.removeAllRanges();s.addRange(r)}let o='';try{o=h?this.rpHtml(h):''}catch(x){}ins(o||mdh())}catch(x){}});return}if(t){const o=mdh();if(o){e.preventDefault();ins(o);return}}}}catch(x){}return this._rpPaste0(e)}
+_rpPaste0(e){`],
+  // 2) y 3) Vista previa: zoom con dos dedos (además de la rueda) y mano estable con el dedo:
+  //    un solo puntero a la vez, se cancela bien (pointercancel) y se pausa durante el pellizco.
+  [`document.addEventListener('wheel',ev=>{const sv=this.state.svw;`, `{let p0=null;const dd=T=>Math.hypot(T[0].clientX-T[1].clientX,T[0].clientY-T[1].clientY)||1;document.addEventListener('touchstart',ev=>{const sv=this.state.svw;if(!sv||!sv.x||ev.touches.length!==2)return;const t=ev.target;if(!(t&&t.closest&&t.closest('.pvroot .ed-c')))return;p0={d:dd(ev.touches),z:sv.pn||1};this._pz=1},{passive:true,capture:true});document.addEventListener('touchmove',ev=>{if(!p0||ev.touches.length!==2)return;ev.preventDefault();const T=ev.touches,nx=Math.max(.5,Math.min(3,+(p0.z*dd(T)/p0.d).toFixed(3)));if(nx!==((this.state.svw||{}).pn||1))this.pvZoomAt(nx,(T[0].clientX+T[1].clientX)/2,(T[0].clientY+T[1].clientY)/2)},{passive:false,capture:true});const pe=ev=>{if(p0&&ev.touches.length<2){p0=null;this._pz=0}};document.addEventListener('touchend',pe,true);document.addEventListener('touchcancel',pe,true)}document.addEventListener('wheel',ev=>{const sv=this.state.svw;`],
+  [`if(!sc)return;let x=ev.clientX`, `if(!sc)return;if(this._pg&&!ev.isPrimary){ev.preventDefault();ev.stopPropagation();return}this._pg=1;let x=ev.clientX`],
+  [`const mv=e=>{if(cv){`, `const mv=e=>{if(e.pointerId!==ev.pointerId)return;if(this._pz){x=e.clientX;y=e.clientY;return}if(cv){`],
+  [`const up=()=>{sc.classList.remove('pg');window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);`, `const up=e=>{if(e&&e.pointerId!==ev.pointerId)return;this._pg=0;sc.classList.remove('pg');window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);`],
+  [`window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);ev.preventDefault()`, `window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);ev.preventDefault()`],
+  // Táctil: con la mano el navegador no desplaza por su cuenta (evita el doble movimiento);
+  // sin la mano se sigue desplazando, pero el pellizco es zoom del cuaderno, no de la página.
+  // 4) Texto pegado: se ajusta al ancho de la hoja (sin líneas que no se cortan ni anchos fijos).
+  ['.bk-sheet{touch-action:pan-y}', `.bk-sheet{touch-action:pan-y}
+.app.pvx .pvroot .ed-c{touch-action:pan-x pan-y}
+.app.pvx .pvh .ed-s,.app.pvx .pvh .ed-c{touch-action:none}
+.bk-sheet{min-width:0}
+.bk-sheet .nu,.bk-sheet article{min-width:0;max-width:100%}
+.bk-sheet .rn-ed,.bk-sheet .rn-v{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.bk-sheet .rn-ed *,.bk-sheet .rn-v *{max-width:100%;box-sizing:border-box;white-space:pre-wrap!important;overflow-wrap:anywhere;word-break:break-word;min-width:0!important}`],
   [String.raw`const txt='La Profe Laury — Teacher Hub\nUsuario: '`, String.raw`const txt=((this.state.cfg||{}).marca==='laury'?'La Profe Laury — Teacher Hub':'ProfesELE')+'\nUsuario: '`],
 ];
 
