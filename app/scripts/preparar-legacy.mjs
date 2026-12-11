@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PARCHES_TACTIL } from './parches-tactil.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const origen = path.join(raiz, 'legacy');
@@ -67,7 +68,7 @@ const PARCHES = [
 ];
 
 let html = fs.readFileSync(path.join(origen, 'Main.dc.html'), 'utf8');
-for (const [buscar, poner] of PARCHES) {
+for (const [buscar, poner] of [...PARCHES, ...PARCHES_TACTIL]) {
   const n = html.split(buscar).length - 1;
   if (n !== 1) { console.error(`Parche no aplicable (${n} coincidencias): ${buscar}`); process.exit(1); }
   html = html.replace(buscar, () => poner);
@@ -90,7 +91,7 @@ for (const p of ['c', 's', 'e']) {
   html = html.split(buscar).join(`this.nid('${p}')`);
 }
 fs.writeFileSync(path.join(destino, 'Main.dc.html'), html);
-console.log(`legacy preparado: ${PARCHES.length} parches → app/public/legacy/`);
+console.log(`legacy preparado: ${PARCHES.length + PARCHES_TACTIL.length} parches → app/public/legacy/`);
 
 // Versión publicada (para comprobar qué despliegue sirve cada dirección). Sin datos personales.
 const commit = process.env.WORKERS_CI_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || 'local';
