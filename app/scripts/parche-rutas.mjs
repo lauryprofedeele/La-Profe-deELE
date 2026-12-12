@@ -7,5 +7,9 @@ export const PARCHES_RUTAS = [
   // Datos para el bloque de Ajustes (texto de la dirección y botón para cambiar el identificador).
   [`setPub:inp('pub'),`, `setPub:inp('pub'),thRutaTxt:(()=>{try{return ${R}.texto()}catch(e){return''}})(),thRutaEd:()=>{try{${R}.editar()}catch(e){}},`],
   [`<label class="lb">Nombre público<input value="{{aj.pub}}" onInput="{{aj.setPub}}"></label>`,
-    `<label class="lb">Nombre público<input value="{{aj.pub}}" onInput="{{aj.setPub}}"></label><div class="lb">Dirección de tu espacio<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span style="font-weight:700;word-break:break-all">{{aj.thRutaTxt}}</span><button type="button" class="chip" onClick="{{aj.thRutaEd}}">Cambiar</button></div><small style="font-weight:400;opacity:.8">Tus estudiantes usan esta misma dirección seguida de /estudiante.</small></div>`],
+    `<label class="lb">Nombre público<input value="{{aj.pub}}" onInput="{{aj.setPub}}"></label><div class="lb">Dirección de tu espacio<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span style="font-weight:700;word-break:break-all">{{aj.thRutaTxt}}</span><button type="button" class="chip" onClick="{{aj.thRutaEd}}">Cambiar</button></div><small style="font-weight:400;opacity:.8">Cada estudiante tiene su propia dirección dentro de esta (la copias en Aula › Compartir).</small></div>`],
+  // «Compartir aula»: el enlace del estudiante es su dirección real dentro del espacio de la profesora
+  // (/<profe>/estudiante/<id>/inicio) en lugar de la dirección de demostración.
+  ["const url=sh0?'https://laprofelaury.app/aula/'+sh0.token+'  (demostración)':'';",
+    `const url=sh0?((()=>{try{return ${R}.enlaceEstudiante(S.sid)}catch(e){return''}})()||'https://laprofelaury.app/aula/'+sh0.token+'  (demostración)'):'';`],
 ];

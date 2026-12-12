@@ -7,7 +7,7 @@ import type { Nube } from './store';
 import { crearSincronizador } from '../rutas/sincronizar';
 import EditorRuta from '../rutas/EditorRuta';
 import { urlAbsoluta } from '../config/sitio';
-import type { Area } from '../rutas/rutas';
+import { construirRuta, type Area } from '../rutas/rutas';
 
 /** Espacio de la sesión: identificador URL del profesor y área (panel de profesor o de estudiante). */
 export interface Espacio { slug: string; area: Area; disponible?: (s: string) => Promise<boolean>; cambiarSlug?: (s: string) => Promise<string> }
@@ -39,6 +39,8 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
       texto: () => urlAbsoluta('/' + slugRef.current).replace(/^https?:\/\//, ''),
       editar: () => { if (espacio.cambiarSlug) setEditRuta(true); },
       reescribir: () => sync.reescribir(),
+      /** Dirección propia de un estudiante (la que muestra y copia «Compartir aula»). */
+      enlaceEstudiante: (sid: string) => urlAbsoluta(construirRuta(slugRef.current, ['estudiante', sid, 'inicio'])),
     };
     return () => { sync.detener(); delete w.thRuta; };
   }, [espacio.area, espacio.cambiarSlug]);

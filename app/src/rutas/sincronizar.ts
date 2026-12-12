@@ -16,7 +16,7 @@ export function crearSincronizador(opc: { slug: () => string; area: Area }) {
     if (!app || !listo) return;
     const seg = segmentosDesdeEstado(app.state, opc.area);
     if (!seg) return;
-    const ruta = construirRuta(opc.slug(), opc.area, seg);
+    const ruta = construirRuta(opc.slug(), seg);
     if (ruta === location.pathname) return;
     const reemplazar = Date.now() < aplicandoHasta || base(ruta) === base(location.pathname);
     history[reemplazar ? 'replaceState' : 'pushState'](null, '', ruta + location.search + location.hash);
@@ -24,9 +24,9 @@ export function crearSincronizador(opc: { slug: () => string; area: Area }) {
 
   const aplicar = () => {
     if (!app) return;
-    const { resto, area } = leerRuta(location.pathname);
+    const { resto } = leerRuta(location.pathname);
     aplicandoHasta = Date.now() + 400;
-    if (resto.length && area === opc.area) aplicarRuta(app, opc.area, resto);
+    if (resto.length) aplicarRuta(app, opc.area, resto);
     window.setTimeout(escribir, 0);
   };
 
@@ -45,7 +45,7 @@ export function crearSincronizador(opc: { slug: () => string; area: Area }) {
     /** La app original actualizó su estado. */
     cambio(a: AppLegado) { app = a; if (!listo) iniciar(); else escribir(); },
     /** Reescribe la dirección actual (p. ej. tras cambiar el identificador). Sin alias ni redirección del anterior. */
-    reescribir() { if (!app || !listo) return; const seg = segmentosDesdeEstado(app.state, opc.area); history.replaceState(null, '', construirRuta(opc.slug(), opc.area, seg || ['inicio'])); },
+    reescribir() { if (!app || !listo) return; const seg = segmentosDesdeEstado(app.state, opc.area); history.replaceState(null, '', construirRuta(opc.slug(), seg || ['inicio'])); },
     detener() { window.removeEventListener('popstate', onPop); window.clearInterval(espera); app = null; },
   };
 }

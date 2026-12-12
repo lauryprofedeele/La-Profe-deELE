@@ -3,7 +3,8 @@
  *   /<profe>/inicio · estudiantes[/nuevo|/<sid>[/ruta|/panel[/<pestaña>]]] · clases[/<cid>[/diapositiva/<n>|/visor]|/nivel/<nivel>]
  *   /<profe>/scripts[/<cid>/diapositiva/<n>|/<cid>/vista-previa/<n>] · aula[/<sid>[/<pestaña>|/pizarra/<cid>/<n>]]
  *   /<profe>/calendario · ajustes[/<sección>]
- *   /<profe>/estudiante/inicio|clases|notas|tareas|ultima|pizarra/<cid>/<n>   (panel del estudiante)
+ *   /<profe>/estudiante/<sid>/inicio|clases|notas|tareas|ultima · /<profe>/estudiante/<sid>/pizarra/<cid>/<n>
+ *     → dirección propia de cada estudiante: el panel existente (aulaE) en modo «enlace compartido».
  * Los identificadores son los ids estables de la app (c…, s…); las diapositivas se cuentan desde 1.
  */
 
@@ -33,7 +34,7 @@ export function leerRuta(pathname: string) {
   const slug = seg[0] && !RESERVADOS.has(seg[0]) ? seg[0].toLowerCase() : null;
   const resto = slug ? seg.slice(1) : seg;
   const area: Area = resto[0] === 'estudiante' ? 'estudiante' : 'profe';
-  return { slug, area, resto: area === 'estudiante' ? resto.slice(1) : resto };
+  return { slug, area, resto };
 }
 
 const e = encodeURIComponent;
@@ -47,10 +48,11 @@ type Estado = Record<string, any>; // eslint-disable-line @typescript-eslint/no-
 /** Sección actual de la app original → segmentos de ruta (null = vista sin ruta propia: no se cambia la dirección). */
 export function segmentosDesdeEstado(S: Estado, area: Area): string[] | null {
   const v = S.view as string;
-  if (area === 'estudiante') {
-    if (v === 'alumno' && S.cid) return ['pizarra', e(S.cid), pag(S.si)];
-    if (v === 'aulaE') return [S.aeT && S.aeT !== 'inicio' ? S.aeT : 'inicio'];
-    return null;
+  // Dirección propia del estudiante: su sesión (futura) o la profesora en «Simulación del enlace compartido».
+  if (area === 'estudiante' || S.ctxE === 'link') {
+    if (v === 'alumno' && S.sid && S.cid) return ['estudiante', e(S.sid), 'pizarra', e(S.cid), pag(S.si)];
+    if (v === 'aulaE' && S.sid) return ['estudiante', e(S.sid), S.aeT || 'inicio'];
+    if (area === 'estudiante') return null;
   }
   switch (v) {
     case 'inicio': case 'estudiantes': case 'clases': case 'scripts': case 'calendario': return [v];
@@ -74,8 +76,7 @@ export function segmentosDesdeEstado(S: Estado, area: Area): string[] | null {
   }
 }
 
-export const construirRuta = (slug: string, area: Area, seg: string[]) =>
-  '/' + [e(slug), ...(area === 'estudiante' ? ['estudiante'] : []), ...seg].join('/');
+export const construirRuta = (slug: string, seg: string[]) => '/' + [e(slug), ...seg].join('/');
 
 /** Instancia de la app original (componente principal dentro del iframe). */
 export interface AppLegado { state: Estado; go(v: string, x?: Estado, lab?: string): () => void; setState(x: Estado): void }
@@ -88,13 +89,15 @@ export function aplicarRuta(app: AppLegado, area: Area, r: string[]): boolean {
   const S = app.state, est = (id?: string) => !!id && (S.students || []).some((x: Estado) => x.id === id);
   const cls = (id?: string) => !!id && (S.classes || []).some((x: Estado) => x.id === id);
   const ir = (v: string, x?: Estado) => { app.go(v, x)(); return true; };
-  if (area === 'estudiante') {
-    const sid = S.auth?.role === 'student' ? S.sid : null;
-    if (r[0] === 'pizarra' && cls(r[1]) && sid) return ir('alumno', { cid: r[1], si: num(r[2]), sid, bsK: 'acc:' + sid + '|' + r[1] });
-    if (['inicio', 'clases', 'notas', 'tareas', 'ultima'].includes(r[0] || 'inicio')) { app.setState({ view: 'aulaE', aeT: r[0] || 'inicio' }); return true; }
-    return false;
-  }
   const [a, b, c, d, f] = r;
+  // Panel del estudiante en modo enlace. Los permisos (pizarras autorizadas en bacc, clases de su ruta y,
+  // con sesión de estudiante, solo su propio id) los aplica la app original (bGuard / authPatch).
+  if (a === 'estudiante') {
+    if (!est(b)) return area === 'estudiante' ? false : ir('estudiantes');
+    if (c === 'pizarra' && cls(d)) return ir('alumno', { sid: b, cid: d, si: num(f), ctxE: 'link', bsK: 'acc:' + b + '|' + d });
+    return ir('aulaE', { sid: b, ctxE: 'link', aeT: ['inicio', 'clases', 'notas', 'tareas', 'ultima'].includes(c) ? c : 'inicio' });
+  }
+  if (area === 'estudiante') return false;
   switch (a || 'inicio') {
     case 'inicio': case 'calendario': case 'scripts': case 'clases': case 'estudiantes': case 'aula':
       break;

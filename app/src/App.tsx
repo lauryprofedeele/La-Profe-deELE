@@ -24,12 +24,16 @@ export default function App() {
 
 type Perfil = { rol: 'teacher' | 'student'; slug: string | null; estudiante: string | null };
 
-/** Dirección sin identificador o con el de otra cuenta → la misma sección dentro del espacio propio (sin revelar nada ajeno). */
-function fijarDireccion(slug: string, area: 'profe' | 'estudiante') {
+/**
+ * Dirección sin identificador o con el de otra cuenta → la misma sección dentro del espacio propio (sin revelar nada ajeno).
+ * Sesión de estudiante: siempre su propia dirección (/<profe>/estudiante/<su id>/…), nunca la de otro estudiante.
+ */
+function fijarDireccion(slug: string, estudiante?: string | null) {
   const r = leerRuta(location.pathname);
-  const resto = r.area === area ? r.resto : [];
-  const destino = construirRuta(slug, area, resto);
-  if (r.slug !== slug || r.area !== area) history.replaceState(null, '', destino + location.search + location.hash);
+  let resto = r.resto;
+  if (estudiante) resto = r.area === 'estudiante' && resto[1] === estudiante ? resto : ['estudiante', estudiante, 'inicio'];
+  const destino = construirRuta(slug, resto);
+  if (destino !== location.pathname.replace(/\/+$/, '')) history.replaceState(null, '', destino + location.search + location.hash);
 }
 
 /** Sesión iniciada: el rol (profiles, con RLS) decide qué panel se carga. Nunca se carga el de profesor para otro rol. */
@@ -63,7 +67,7 @@ function ConNube({ session }: { session: Session }) {
 
   const espacio = useMemo<Espacio | null>(() => {
     if (!perfil || typeof perfil === 'string' || perfil.rol !== 'teacher' || !perfil.slug) return null;
-    fijarDireccion(perfil.slug, 'profe');
+    fijarDireccion(perfil.slug);
     return {
       slug: perfil.slug, area: 'profe',
       disponible: async (s) => { const r = await supabase!.rpc('slug_disponible', { s }); if (r.error) throw r.error; return !!r.data; },
@@ -85,7 +89,7 @@ function ConNube({ session }: { session: Session }) {
  * El acceso a sus recursos (clases, tareas y pizarras autorizadas) requiere activar el acceso de estudiantes.
  */
 function AreaEstudiante({ perfil, onSalir }: { perfil: Perfil; onSalir: () => void }) {
-  useEffect(() => { if (perfil.slug) fijarDireccion(perfil.slug, 'estudiante'); }, [perfil.slug]);
+  useEffect(() => { if (perfil.slug && perfil.estudiante) fijarDireccion(perfil.slug, perfil.estudiante); }, [perfil.slug, perfil.estudiante]);
   return <SinAcceso onSalir={onSalir} texto="Tu profesora todavía no ha activado el acceso de estudiantes a ProfesELE. Cuando lo haga, aquí verás tus clases, tareas y pizarras." />;
 }
 
@@ -99,7 +103,7 @@ function ModoLocal() {
   const salir = useCallback(() => location.reload(), []);
   const espacio = useMemo<Espacio>(() => {
     const k = 'th-slug-local', slug = localStorage.getItem(k) || 'mi-espacio';
-    fijarDireccion(slug, 'profe');
+    fijarDireccion(slug);
     return {
       slug, area: 'profe',
       disponible: async (s) => slugValido(s) && !RESERVADOS.has(s),
