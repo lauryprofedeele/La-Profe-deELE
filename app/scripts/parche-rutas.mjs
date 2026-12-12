@@ -1,0 +1,11 @@
+// Rutas URL (app/src/rutas): la app original avisa al contenedor de cada cambio de estado para que la
+// barra de direcciones refleje la sección actual, y Ajustes › Perfil muestra la dirección del espacio.
+const R = 'window.parent.thRuta';
+export const PARCHES_RUTAS = [
+  ['componentDidMount(){', `componentDidMount(){try{${R}&&${R}.listo(this)}catch(e){}`],
+  ['componentDidUpdate(){', `componentDidUpdate(){try{${R}&&${R}.cambio(this)}catch(e){}`],
+  // Datos para el bloque de Ajustes (texto de la dirección y botón para cambiar el identificador).
+  [`setPub:inp('pub'),`, `setPub:inp('pub'),thRutaTxt:(()=>{try{return ${R}.texto()}catch(e){return''}})(),thRutaEd:()=>{try{${R}.editar()}catch(e){}},`],
+  [`<label class="lb">Nombre público<input value="{{aj.pub}}" onInput="{{aj.setPub}}"></label>`,
+    `<label class="lb">Nombre público<input value="{{aj.pub}}" onInput="{{aj.setPub}}"></label><div class="lb">Dirección de tu espacio<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span style="font-weight:700;word-break:break-all">{{aj.thRutaTxt}}</span><button type="button" class="chip" onClick="{{aj.thRutaEd}}">Cambiar</button></div><small style="font-weight:400;opacity:.8">Tus estudiantes usan esta misma dirección seguida de /estudiante.</small></div>`],
+];

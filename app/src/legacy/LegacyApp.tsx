@@ -4,11 +4,18 @@ import { vigilarIdentidad, type Ranura } from './identidad';
 import Editor from './Editor';
 import { Logotipo } from '../App';
 import type { Nube } from './store';
+import { crearSincronizador } from '../rutas/sincronizar';
+import EditorRuta from '../rutas/EditorRuta';
+import { urlAbsoluta } from '../config/sitio';
+import type { Area } from '../rutas/rutas';
+
+/** Espacio de la sesión: identificador URL del profesor y área (panel de profesor o de estudiante). */
+export interface Espacio { slug: string; area: Area; disponible?: (s: string) => Promise<boolean>; cambiarSlug?: (s: string) => Promise<string> }
 
 const TEXTO: Record<EstadoSync, string> = { ok: 'Guardado', pendiente: 'Cambios sin guardar…', guardando: 'Guardando…', error: 'Error al guardar: reintentando' };
 
 /** Carga la app original (copia parcheada en /legacy/) con su guardado conectado a la nube. */
-export default function LegacyApp({ nube, onSalir }: { nube: Nube; onSalir: () => Promise<void> | void }) {
+export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSalir: () => Promise<void> | void; espacio: Espacio }) {
   const [listo, setListo] = useState(false);
   const [fallo, setFallo] = useState('');
   const [sync, setSync] = useState<EstadoSync>('ok');
@@ -17,6 +24,24 @@ export default function LegacyApp({ nube, onSalir }: { nube: Nube; onSalir: () =
   const puente = useRef<Awaited<ReturnType<typeof iniciarPuente>> | null>(null);
   const control = useRef<ReturnType<typeof vigilarIdentidad> | null>(null);
   const pie = useRef<number | null>(null);
+  const [slug, setSlug] = useState(espacio.slug);
+  const [editRuta, setEditRuta] = useState(false);
+  const slugRef = useRef(slug); slugRef.current = slug;
+  const legado = useRef<{ setState(x: object): void } | null>(null);
+
+  // Rutas: la app original avisa de sus cambios de sección (window.thRuta) y la dirección se mantiene al día.
+  useEffect(() => {
+    const sync = crearSincronizador({ slug: () => slugRef.current, area: espacio.area });
+    const w = window as unknown as { thRuta?: object };
+    w.thRuta = {
+      listo: (a: never) => { legado.current = a; sync.listo(a); },
+      cambio: (a: never) => sync.cambio(a),
+      texto: () => urlAbsoluta('/' + slugRef.current).replace(/^https?:\/\//, ''),
+      editar: () => { if (espacio.cambiarSlug) setEditRuta(true); },
+      reescribir: () => sync.reescribir(),
+    };
+    return () => { sync.detener(); delete w.thRuta; };
+  }, [espacio.area, espacio.cambiarSlug]);
 
   useEffect(() => {
     let vivo = true;
@@ -71,6 +96,16 @@ export default function LegacyApp({ nube, onSalir }: { nube: Nube; onSalir: () =
         <Editor ranura={ranura} identidad={puente.current.identidad()}
           onGuardar={async (n) => { await puente.current!.guardarIdentidad(n); control.current?.refrescar(); }}
           onCerrar={() => setRanura(null)} />
+      )}
+      {editRuta && espacio.cambiarSlug && espacio.disponible && (
+        <EditorRuta actual={slug} disponible={espacio.disponible} onCerrar={() => setEditRuta(false)}
+          guardar={async (s) => {
+            const nuevo = await espacio.cambiarSlug!(s);
+            slugRef.current = nuevo; setSlug(nuevo);
+            (window as unknown as { thRuta?: { reescribir(): void } }).thRuta?.reescribir();
+            legado.current?.setState({ tick: Date.now() });
+            return nuevo;
+          }} />
       )}
       <div className={`sync sync-${sync}`} role="status" aria-live="polite">{TEXTO[sync]}</div>
     </>

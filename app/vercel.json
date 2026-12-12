@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!legacy/|assets/|brand/|version\\.json).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

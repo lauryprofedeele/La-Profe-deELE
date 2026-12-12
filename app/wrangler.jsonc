@@ -8,6 +8,11 @@
     "command": "npm run build"
   },
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    // Rutas profundas (/<profe>/clases/…): si no es un archivo, se sirve index.html y React decide.
+    "not_found_handling": "single-page-application"
   }
+  // Dominio propio (cuando exista): añadir aquí, sin tocar el código de la app, p. ej.
+  // "routes": [{ "pattern": "profesele.com", "custom_domain": true }]
+  // y compilar con VITE_SITE_URL=https://profesele.com (ver src/config/sitio.ts).
 }
