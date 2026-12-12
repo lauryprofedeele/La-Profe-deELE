@@ -28,7 +28,7 @@ export const PARCHES_SCRIPTS = [
   // 4. Mano de la vista previa: seguía a cualquier puntero (un segundo dedo la hacía saltar),
   //    no atendía pointercancel (el arrastre quedaba colgado) y chocaba con el zoom de dos dedos.
   ["const h=ev.target.closest&&ev.target.closest('.pvroot.pvh');if(!h||",
-    "if(ev.pointerType==='mouse'&&ev.button!==0)return;if(this._pvHd){if(ev.pointerType==='touch'&&!ev.isPrimary)return;try{this._pvHd()}catch(x){}}const h=ev.target.closest&&ev.target.closest('.pvroot.pvh');if(!h||"],
+    "if(ev.pointerType)return;if(ev.pointerType==='mouse'&&ev.button!==0)return;if(this._pvHd){if(ev.pointerType==='touch'&&!ev.isPrimary)return;try{this._pvHd()}catch(x){}}const h=ev.target.closest&&ev.target.closest('.pvroot.pvh');if(!h||"],
   ["let x=ev.clientX,y=ev.clientY;sc.classList.add('pg');", "const pid=ev.pointerId;let x=ev.clientX,y=ev.clientY;sc.classList.add('pg');"],
   ['const mv=e=>{if(cv){const c=this.pvClamp(cv,ax+e.clientX-x', 'const mv=e=>{if(e.pointerId!==pid)return;e.preventDefault();if(cv){const c=this.pvClamp(cv,ax+e.clientX-x'],
   ["const up=()=>{sc.classList.remove('pg');window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);if(cv)",
@@ -58,9 +58,7 @@ export const PARCHES_SCRIPTS = [
   // 7. Mano también en la barra del cuaderno de Scripts (vista normal y vista previa). Usa el mismo
   //    estado que la mano de la vista previa (svw.hand); elegir otra herramienta la desactiva.
   ["const tools=[it('select','Seleccionar y mover (V)','M5 3l14 8-6 2-2 6z',{on:tool==='select',go:setT('select')})];",
-    "const hOn=a.sid==='__scr'&&!!(S.svw&&S.svw.hand);const tools=[it('select','Seleccionar y mover (V)','M5 3l14 8-6 2-2 6z',{on:tool==='select'&&!hOn,go:setT('select')})];if(a.sid==='__scr')tools.push(it('hand','Mano: mover la hoja con el dedo, el lápiz o el mouse','M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.4 16a2 2 0 0 1 3.2-2.4L8 15',{on:hOn,go:()=>this.setState(q=>({svw:{...(q.svw||{}),hand:!(q.svw&&q.svw.hand)}}))}));"],
-  ['if(ae&&ae.isContentEditable)ae.blur()}catch(x){}}this.setState({nbT:k,', "if(ae&&ae.isContentEditable)ae.blur()}catch(x){}}this.setState({svw:{...(this.state.svw||{}),hand:false},nbT:k,"],
-  ['ae.blur()}catch(x){}this.nbxPrune();this.setState({nbT:k,', "ae.blur()}catch(x){}this.nbxPrune();this.setState({svw:{...(this.state.svw||{}),hand:false},nbT:k,"],
+    "const hOn=!!(S.svw&&S.svw.hand);const tools=[it('select','Seleccionar y mover (V)','M5 3l14 8-6 2-2 6z',{on:tool==='select',go:setT('select')})];tools.push(it('hand','Mano: desplazar la hoja (barra espaciadora). Sigue activa al cambiar de herramienta','M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.4 16a2 2 0 0 1 3.2-2.4L8 15',{on:hOn,go:()=>this.nbHandTg()}));"],
   ["const TB={g1:[byId(tools,'select')],", "const TB={g1:[byId(tools,'select')].concat(byId(tools,'hand')?[byId(tools,'hand')]:[]),"],
 
   // 8. Vista ampliada en Editar Scripts: botón solo con icono junto a «Vista previa». Oculta el menú
