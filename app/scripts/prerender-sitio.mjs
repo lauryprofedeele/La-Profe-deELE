@@ -42,13 +42,15 @@ writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF
 ${PAGINAS.map(([, , ruta]) => `  <url><loc>${BASE}${ruta}</loc><changefreq>monthly</changefreq></url>`).join('\n')}
 </urlset>
 `);
+// Cloudflare no permite quitar en la raíz una cabecera puesta con /*: por eso el «noindex» se aplica por segmentos
+// (/:a y /:a/*), que nunca coinciden con «/», y se retira en las páginas públicas y sus recursos.
 writeFileSync(path.join(dist, '_headers'), `# Generado por scripts/prerender-sitio.mjs
-# Todo (panel privado, rutas de profesores y estudiantes) fuera de los buscadores…
-/*
+# Panel privado, login y rutas de profesores y estudiantes: fuera de los buscadores.
+/:a
   X-Robots-Tag: noindex
-# …salvo el sitio público de Aularys y sus recursos.
-/
-  ! X-Robots-Tag
+/:a/*
+  X-Robots-Tag: noindex
+# Sitio público de Aularys y sus recursos: indexables.
 /planes
   ! X-Robots-Tag
 /sobre-nosotros
