@@ -1,0 +1,62 @@
+// Biblioteca de clases con categorías editables (antes: niveles fijos A1–C2).
+// - Las categorías viven en cfg.cats = [{ id, t }]. Cada clase guarda el id de su categoría en `level`
+//   (como antes): renombrar solo cambia `t`, así que las clases, diapositivas, materiales y rutas URL
+//   (/clases/nivel/<id>) siguen asociados. Las cuentas existentes conservan A1–C2 (ids y nombres iguales);
+//   las nuevas empiezan con «Categoría 1…6» (ids A1–C2 internos). Lo decide el puente (legacy/bridge.ts).
+// - El nivel de los ESTUDIANTES (A1–C2, this.LV) es otra cosa y no cambia.
+// - Los planetas se conservan como iconos: cada categoría usa el planeta de su posición (6 que se repiten).
+// - El editor (crear, renombrar, ordenar, eliminar si no tiene clases) es React: window.parent.thCategorias.
+const C = 'window.parent.thCategorias';
+export const PARCHES_CATEGORIAS = [
+  // Ayudantes.
+  ['chips(list,cur,set){', `cats(){const c=(this.state&&this.state.cfg||{}).cats;return Array.isArray(c)&&c.length?c:this.LV.map(id=>({id,t:id}))}
+catIds(){return this.cats().map(c=>c.id)}
+lvlC(l){if(l==='TRIAL')return 'Prueba';const c=this.cats().find(x=>x.id===l);return c?c.t:(l||'')}
+catPl(id){const i=Math.max(0,this.catIds().indexOf(id));return 'p-'+this.LV[i%6]}
+chipsC(list,cur,set){return list.map(t=>({t:t==='Todos'?'Todos':this.lvlC(t),cls:cur===t?'on':'',pick:()=>set(t)}))}
+catEditar(){try{const S=this.state,uso={};this.catIds().forEach(id=>{uso[id]=(S.classes||[]).filter(c=>c.level===id).length});${C}.abrir(this.cats(),uso,n=>this.setState(s=>({cfg:{...s.cfg,cats:n},cfd:s.cfd?{...s.cfd,cats:n}:s.cfd})))}catch(e){}}
+chips(list,cur,set){`],
+  // Nueva clase: primera categoría (en el constructor aún no hay estado: A1).
+  [`pdfName:'',title:'',level:'A1',`, `pdfName:'',title:'',level:(()=>{try{return this.catIds()[0]||'A1'}catch(e){return'A1'}})(),`],
+  // Nombre visible de la categoría de cada clase.
+  [`lvl:this.lvl(c.level),open:this.go('clase'`, `lvl:this.lvlC(c.level),open:this.go('clase'`],
+  // Tarjetas con planeta (Inicio y Clases).
+  [`const planets=LV.map(l=>({lv:l,n:cnt(l).length,`, `const planets=this.catIds().map(l=>({lv:l,t:this.lvlC(l),pc:this.catPl(l),n:cnt(l).length,`],
+  [`<h2>Mis niveles (biblioteca de clases)</h2><div class="lvs"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><button class="lvb" onClick="{{p.open}}"><div class="pls"><div class="pl p-{{p.lv}}"></div></div><b>{{p.lv}}</b>`,
+    `<h2>Biblioteca de clases</h2><div class="lvs"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><button class="lvb" onClick="{{p.open}}"><div class="pls"><div class="pl {{p.pc}}"></div></div><b>{{p.t}}</b>`],
+  [`<div class="cl-g"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><button class="card" style="border:0;text-align:center" onClick="{{p.open}}"><div class="pl cl-pl p-{{p.lv}}"></div><h2>{{p.lv}}</h2>`,
+    `<div class="row cl-cats"><h2>Biblioteca de clases</h2><sc-if value="{{catEdOn}}" hint-placeholder-val="{{false}}"><button type="button" class="chip cl-cats-ed" onClick="{{catEd}}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8a3fc4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Organizar categorías</button></sc-if></div><div class="cl-g"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><button class="card" style="border:0;text-align:center" onClick="{{p.open}}"><div class="pl cl-pl {{p.pc}}"></div><h2>{{p.t}}</h2>`],
+  // Vista de una categoría.
+  [`const nvl=S.lv==='Todos'?'A1':S.lv;`, `const nvl=S.lv==='Todos'?(this.catIds()[0]||'A1'):S.lv;`],
+  [`nv:{lv:nvl,planet:S.lv!=='TRIAL',title:S.lv==='TRIAL'?'Clases de prueba (Trial)':'Nivel '+nvl}`, `nv:{lv:nvl,pc:this.catPl(nvl),planet:S.lv!=='TRIAL',title:S.lv==='TRIAL'?'Clases de prueba (Trial)':this.lvlC(nvl)}`],
+  [`<div class="pl p-{{nv.lv}}"></div>`, `<div class="pl {{nv.pc}}"></div>`],
+  // Formulario de clase: categoría elegida entre las del profesor (más «Prueba»).
+  [`<label class="lb">Nivel<select value="{{cf.level}}" onChange="{{c.level}}"><option value="A1">A1</option><option value="A2">A2</option><option value="B1">B1</option><option value="B2">B2</option><option value="C1">C1</option><option value="C2">C2</option><option value="TRIAL">Prueba (Trial)</option></select></label>`,
+    `<div class="lb">Categoría<div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><sc-for list="{{cfCats}}" as="o" hint-placeholder-count="6"><button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}">{{o.t}}</button></sc-for></div></div>`],
+  [`openNewCls:()=>{`, `cfCats:this.chipsC([...this.catIds(),'TRIAL'],S.cf&&S.cf.level,l=>this.setState(s=>({cf:{...s.cf,level:l,err:''}}))),catEd:()=>this.catEditar(),catEdOn:(()=>{try{return !!${C}}catch(e){return false}})(),openNewCls:()=>{`],
+  // Filtros y orden por categoría.
+  [`return LV.indexOf(x.level)-LV.indexOf(y.level)||di[x.diff]-di[y.diff]`, `const K=this.catIds();return K.indexOf(x.level)-K.indexOf(y.level)||di[x.diff]-di[y.diff]`],
+  [`mChips:this.chips(lvAll,S.mlv,`, `mChips:this.chipsC(['Todos',...this.catIds()],S.mlv,`],
+  [`scrChips:this.chips(['Todos','TRIAL',...LV],S.lv,`, `scrChips:this.chipsC(['Todos','TRIAL',...this.catIds()],S.lv,`],
+  [`scrChips:['Todos','TRIAL',...LV].map(t=>({t:(t==='TRIAL'?'Prueba':t)+' ('+cntS(t)+')'`, `scrChips:['Todos','TRIAL',...this.catIds()].map(t=>({t:(t==='Todos'?'Todos':this.lvlC(t))+' ('+cntS(t)+')'`],
+  [`ix=c=>c.level==='TRIAL'?-1:LV.indexOf(c.level)`, `ix=c=>c.level==='TRIAL'?-1:this.catIds().indexOf(c.level)`],
+  // Barra lateral (tabletas): Oliver se adapta al alto disponible y se ve completo, sin scroll.
+  // El CSS original le exige 190 px mínimos; en pantallas bajas no caben y quedaba cortado fuera de la barra.
+  [`@media(pointer:coarse){.bk-ret{padding:5px 10px 5px 8px;min-height:30px}}\n</style>`,
+    `@media(pointer:coarse){.bk-ret{padding:5px 10px 5px 8px;min-height:30px}}
+/* Aularys: Oliver completo en la barra lateral también en pantallas bajas (tabletas), sin scroll */
+@media(min-width:761px){.sb .mas{flex:1 1 0!important;min-height:0!important;object-fit:contain!important;object-position:center bottom!important}}
+@media(min-width:761px) and (max-height:860px){.sb .sbn>img{height:66px!important;margin-bottom:2px!important}.sb .sbn .nv{min-height:40px!important;padding-top:8px!important;padding-bottom:8px!important}.sb .sbn>hr{margin:4px 0!important}.sb .mas{margin-bottom:0!important;padding-bottom:6px!important}}
+/* Biblioteca de clases: encabezado y botón para organizar categorías */
+.cl-cats{align-items:center;gap:10px;margin:4px 0 12px;flex-wrap:wrap}.cl-cats h2{margin:0}.cl-cats-ed{margin-left:auto}
+</style>`],
+];
+
+/** Textos que aparecen más de una vez. */
+export function textosCategorias(html) {
+  for (const [a, b] of [['← Niveles</button>', '← Biblioteca</button>'], ['＋ Agregar clase a este nivel', '＋ Agregar clase a esta categoría'], ['Aún no tienes clases cargadas en este nivel', 'Aún no tienes clases en esta categoría']]) {
+    if (html.split(a).length < 2) { console.error('Parche de categorías no aplicable: ' + a); process.exit(1); }
+    html = html.split(a).join(b);
+  }
+  return html;
+}

@@ -61,6 +61,9 @@ export async function iniciarPuente(nube: Nube, opciones: {
   if (!Object.keys(secciones).length && !opciones.soloLectura) {
     const inicial = {
       students: [], events: [],
+      // Biblioteca de clases (parche-categorias.mjs): las cuentas nuevas empiezan con «Categoría 1…6» (ids internos
+      // A1–C2, que dan planeta y dirección). Las cuentas que ya existían no tienen cfg.cats y siguen viendo A1–C2.
+      cfg: { cats: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((id, i) => ({ id, t: `Categoría ${i + 1}` })) },
       users: [{ id: 'u' + Date.now().toString(36), identifier: '', username: 'profe', role: 'teacher', studentId: null, status: 'active', createdAt: Date.now(), lastLogin: 0, resetReq: 0 }],
     };
     const json: Record<string, string> = {};
@@ -73,6 +76,7 @@ export async function iniciarPuente(nube: Nube, opciones: {
 
   const estado: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(secciones)) if (!SOLO_NUBE.has(k)) estado[k] = v;
+
 
   let cfgActual = estado.cfg as CfgVisual & { theme?: string; tz?: string } | undefined;
   // Personalización visual de esta cuenta (imágenes y textos propios). Solo vive en la nube.

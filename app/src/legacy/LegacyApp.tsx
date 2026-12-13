@@ -10,6 +10,7 @@ import EditorRuta from '../rutas/EditorRuta';
 import EditorUsuario from '../acceso/EditorUsuario';
 import EditorAcceso, { type GestorApariencia } from '../acceso/EditorAcceso';
 import EditorContrasena from '../acceso/EditorContrasena';
+import EditorCategorias, { type Categoria } from './EditorCategorias';
 import { copiarTexto } from '../acceso/copiar';
 import type { GestorContrasena } from '../acceso/contrasena';
 import { urlAbsoluta } from '../config/sitio';
@@ -57,6 +58,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const [editUsuario, setEditUsuario] = useState(false);
   const [editPantalla, setEditPantalla] = useState(false);
   const [editPw, setEditPw] = useState(false);
+  const [cats, setCats] = useState<{ lista: Categoria[]; uso: Record<string, number>; guardar: (c: Categoria[]) => void } | null>(null);
   const usuarioRef = useRef(usuario); usuarioRef.current = usuario;
   const slugRef = useRef(slug); slugRef.current = slug;
   const legado = useRef<{ setState(x: object): void } | null>(null);
@@ -99,10 +101,14 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
       // Ficha › Acceso: antes de cada operación se guardan los cambios pendientes (p. ej. el estudiante recién creado).
       estudiantes: espacio.estudiantes ? conGuardado(espacio.estudiantes, () => puente.current?.flush()) : undefined,
     };
+    // Clases › «Organizar categorías» (parche-categorias.mjs): solo en el panel propio de la profesora.
+    const wc = window as unknown as { thCategorias?: object };
+    if (!espacio.soloLectura && !espacio.vistaPrevia) wc.thCategorias = { abrir: (lista: Categoria[], uso: Record<string, number>, guardar: (c: Categoria[]) => void) => setCats({ lista, uso, guardar }) };
+    else delete wc.thCategorias;
     const ws = window as unknown as { thSoloLectura?: boolean };
     ws.thSoloLectura = !!espacio.soloLectura;
-    return () => { sync.detener(); delete w.thRuta; delete wa.thAcceso; delete ws.thSoloLectura; };
-  }, [espacio.area, espacio.cambiarSlug, espacio.cambiarUsuario, espacio.contrasena, espacio.apariencia, espacio.estudiantes, espacio.soloLectura]);
+    return () => { sync.detener(); delete w.thRuta; delete wa.thAcceso; delete wc.thCategorias; delete ws.thSoloLectura; };
+  }, [espacio.vistaPrevia, espacio.area, espacio.cambiarSlug, espacio.cambiarUsuario, espacio.contrasena, espacio.apariencia, espacio.estudiantes, espacio.soloLectura]);
 
   useEffect(() => {
     let vivo = true;
@@ -219,6 +225,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
             return nuevo;
           }} />
       )}
+      {cats && <EditorCategorias inicial={cats.lista} uso={cats.uso} onGuardar={cats.guardar} onCerrar={() => setCats(null)} />}
       {editPw && espacio.contrasena && (
         <EditorContrasena gestor={espacio.contrasena} usuario={usuario || null} onCerrar={() => setEditPw(false)} />
       )}
@@ -226,7 +233,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
         <EditorAcceso gestor={espacio.apariencia} logoPredeterminado={<Logotipo />} enlace={urlAbsoluta(construirRuta(slug, ['entrar']))}
           onCerrar={() => { setEditPantalla(false); (window as unknown as { thAparienciaCambio?: () => void }).thAparienciaCambio?.(); }} />
       )}
-      {!espacio.soloLectura && <div className={`sync sync-${sync}`} role="status" aria-live="polite">{TEXTO[sync]}</div>}
+      {!espacio.soloLectura && <div className={`sync sync-${sync}`} role="status" aria-live="polite" title={TEXTO[sync]}><span className="sync-t">{TEXTO[sync]}</span></div>}
     </>
   );
 }
