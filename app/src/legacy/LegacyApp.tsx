@@ -6,11 +6,24 @@ import { Logotipo } from '../App';
 import type { Nube } from './store';
 import { crearSincronizador } from '../rutas/sincronizar';
 import EditorRuta from '../rutas/EditorRuta';
+import EditorUsuario from '../acceso/EditorUsuario';
+import EditorAcceso, { type GestorApariencia } from '../acceso/EditorAcceso';
 import { urlAbsoluta } from '../config/sitio';
 import { construirRuta, type Area } from '../rutas/rutas';
+import type { GestorEstudiantes } from '../acceso/estudiantes';
 
 /** Espacio de la sesión: identificador URL del profesor y área (panel de profesor o de estudiante). */
-export interface Espacio { slug: string; area: Area; disponible?: (s: string) => Promise<boolean>; cambiarSlug?: (s: string) => Promise<string> }
+export interface Espacio {
+  slug: string; area: Area; disponible?: (s: string) => Promise<boolean>; cambiarSlug?: (s: string) => Promise<string>;
+  /** Nombre de usuario de inicio de sesión (distinto del identificador de URL). */
+  usuario?: string | null; usuarioDisponible?: (u: string) => Promise<boolean>; cambiarUsuario?: (u: string) => Promise<string>;
+  /** Pantalla de inicio de sesión personalizada (solo el profesor de la sesión). */
+  apariencia?: GestorApariencia;
+  /** Cuentas de los estudiantes (solo el panel de la profesora). */
+  estudiantes?: GestorEstudiantes;
+  /** Aula de un estudiante: solo lectura, sin personalizar ni guardar. */
+  soloLectura?: boolean;
+}
 
 const TEXTO: Record<EstadoSync, string> = { ok: 'Guardado', pendiente: 'Cambios sin guardar…', guardando: 'Guardando…', error: 'Error al guardar: reintentando' };
 
@@ -26,6 +39,10 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const pie = useRef<number | null>(null);
   const [slug, setSlug] = useState(espacio.slug);
   const [editRuta, setEditRuta] = useState(false);
+  const [usuario, setUsuario] = useState(espacio.usuario || '');
+  const [editUsuario, setEditUsuario] = useState(false);
+  const [editPantalla, setEditPantalla] = useState(false);
+  const usuarioRef = useRef(usuario); usuarioRef.current = usuario;
   const slugRef = useRef(slug); slugRef.current = slug;
   const legado = useRef<{ setState(x: object): void } | null>(null);
 
@@ -42,17 +59,33 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
       /** Dirección propia de un estudiante (la que muestra y copia «Compartir aula»). */
       enlaceEstudiante: (sid: string) => urlAbsoluta(construirRuta(slugRef.current, ['estudiante', sid, 'inicio'])),
     };
-    return () => { sync.detener(); delete w.thRuta; };
-  }, [espacio.area, espacio.cambiarSlug]);
+    // Ajustes › Perfil › «Nombre de usuario» (parche-acceso.mjs).
+    const wa = window as unknown as { thAcceso?: object };
+    wa.thAcceso = {
+      usuario: () => usuarioRef.current || 'Sin configurar (por ahora entras con tu correo)',
+      editarUsuario: () => { if (espacio.cambiarUsuario) setEditUsuario(true); },
+      editarPantalla: () => { if (espacio.apariencia) setEditPantalla(true); },
+      /** Dirección para iniciar sesión que se entrega a los estudiantes (con la pantalla de esta profesora). */
+      entrar: () => urlAbsoluta(construirRuta(slugRef.current, ['entrar'])),
+      // Ficha › Acceso: antes de cada operación se guardan los cambios pendientes (p. ej. el estudiante recién creado).
+      estudiantes: espacio.estudiantes ? conGuardado(espacio.estudiantes, () => puente.current?.flush()) : undefined,
+    };
+    const ws = window as unknown as { thSoloLectura?: boolean };
+    ws.thSoloLectura = !!espacio.soloLectura;
+    return () => { sync.detener(); delete w.thRuta; delete wa.thAcceso; delete ws.thSoloLectura; };
+  }, [espacio.area, espacio.cambiarSlug, espacio.cambiarUsuario, espacio.apariencia, espacio.estudiantes, espacio.soloLectura]);
 
   useEffect(() => {
     let vivo = true;
     iniciarPuente(nube, {
       onEstado: (e) => vivo && setSync(e),
       onLogout: async () => { await puente.current?.flush(); await onSalir(); },
+      cuentas: espacio.estudiantes ? () => espacio.estudiantes!.listar() : undefined,
+      soloLectura: espacio.soloLectura,
     }).then((p) => { puente.current = p; if (vivo) setListo(true); })
       .catch((e) => vivo && setFallo(String(e?.message ?? e)));
     return () => { vivo = false; control.current?.detener(); if (pie.current) clearInterval(pie.current); document.documentElement.style.removeProperty('--pie'); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nube, onSalir]);
 
   if (fallo) return <div className="lg-wrap"><div className="lg-card"><h1>No se pudieron cargar tus datos</h1><p className="err">{fallo}</p><button className="btn" onClick={() => location.reload()}>Reintentar</button></div></div>;
@@ -84,7 +117,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
           if (editando) control.current.editar(true);
           vigilarPie(e.currentTarget);
         }} />
-      <button type="button" className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
+      {!espacio.soloLectura && <button type="button" className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
         title={editando ? 'Terminar de personalizar' : 'Personalizar'}
         aria-label={editando ? 'Terminar de personalizar' : 'Personalizar'} aria-pressed={editando}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -92,7 +125,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
             ? <path d="M5 12.5l4.5 4.5L19 7.5" />
             : <><path d="M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20z" /><path d="M13.8 7l3.2 3.2" /></>}
         </svg>
-      </button>
+      </button>}
       {editando && !ranura && <div className="pe-aviso">Pulsa un lápiz ✏️ para cambiar esa imagen o texto</div>}
       {ranura && puente.current && (
         <Editor ranura={ranura} identidad={puente.current.identidad()}
@@ -109,7 +142,41 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
             return nuevo;
           }} />
       )}
-      <div className={`sync sync-${sync}`} role="status" aria-live="polite">{TEXTO[sync]}</div>
+      {editUsuario && espacio.cambiarUsuario && espacio.usuarioDisponible && (
+        <EditorUsuario actual={usuario} disponible={espacio.usuarioDisponible} onCerrar={() => setEditUsuario(false)}
+          guardar={async (u) => {
+            const nuevo = await espacio.cambiarUsuario!(u);
+            usuarioRef.current = nuevo; setUsuario(nuevo);
+            legado.current?.setState({ tick: Date.now() });
+            return nuevo;
+          }} />
+      )}
+      {editPantalla && espacio.apariencia && (
+        <EditorAcceso gestor={espacio.apariencia} logoPredeterminado={<Logotipo />}
+          onCerrar={() => { setEditPantalla(false); (window as unknown as { thAparienciaCambio?: () => void }).thAparienciaCambio?.(); }} />
+      )}
+      {!espacio.soloLectura && <div className={`sync sync-${sync}`} role="status" aria-live="polite">{TEXTO[sync]}</div>}
     </>
   );
+}
+
+/**
+ * Envuelve las operaciones de cuentas: guarda antes los cambios pendientes y, si el estudiante aún no figura en la
+ * nube (recién creado), reintenta unos segundos mientras se guarda su ficha.
+ */
+function conGuardado(g: GestorEstudiantes, guardar: () => Promise<void> | undefined): GestorEstudiantes {
+  const con = <A extends unknown[], R>(f: (...a: A) => Promise<R>) => async (...a: A): Promise<R> => {
+    for (let i = 0; ; i++) {
+      await guardar();
+      try { return await f(...a); } catch (e) {
+        if ((e as Error)?.message !== 'estudiante' || i >= 5) throw e;
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+  };
+  return {
+    listar: () => g.listar(),
+    crear: con(g.crear.bind(g)), restablecer: con(g.restablecer.bind(g)), usuario: con(g.usuario.bind(g)),
+    estado: con(g.estado.bind(g)), eliminar: con(g.eliminar.bind(g)),
+  };
 }

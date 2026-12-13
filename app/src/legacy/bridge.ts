@@ -1,4 +1,5 @@
 import type { Nube } from './store';
+import type { CuentaEstudiante } from '../acceso/estudiantes';
 import { zonaHorariaLocal, type CfgVisual, type Identidad } from './identidad';
 
 /** Estado de sincronización que muestra la interfaz. */
@@ -25,15 +26,39 @@ const claves = async (nombre: string, almacen: string) => {
 /** Secciones que no se entregan a la app (se conservan solo en la nube). */
 const SOLO_NUBE = new Set(['_recuperados_ls', 'identidad']);
 
+type UsuarioApp = { id: string; role: string; studentId?: string | null; status?: string; [k: string]: unknown };
+/** Los accesos de la app original nunca guardan contraseñas: se quitan sal y hash antiguos (las cifra Supabase Auth). */
+const sinContrasenas = (L: unknown): UsuarioApp[] =>
+  (Array.isArray(L) ? (L as UsuarioApp[]) : []).map(({ salt: _s, hash: _h, ...u }) => u as UsuarioApp);
+
+/** Accesos de estudiantes a partir de las cuentas reales (Supabase Auth); los de la profesora se conservan. */
+function conCuentas(users: UsuarioApp[], cuentas: CuentaEstudiante[]): UsuarioApp[] {
+  const antes = new Map(users.filter((u) => u.role === 'student').map((u) => [u.studentId, u]));
+  return [
+    ...users.filter((u) => u.role !== 'student'),
+    ...cuentas.map((c) => ({
+      id: 'acc-' + c.sid, identifier: '', username: c.usuario, role: 'student', studentId: c.sid,
+      status: c.activo ? 'active' : antes.get(c.sid)?.status === 'blocked' ? 'blocked' : 'inactive',
+      createdAt: c.creada ? Date.parse(c.creada) : 0, lastLogin: c.ultimo ? Date.parse(c.ultimo) : 0, resetReq: 0,
+    })),
+  ];
+}
+
 /**
  * Prepara la caché local con el estado de la nube y expone window.thBridge,
  * que la copia parcheada de la app original usa para guardar.
  */
-export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: EstadoSync, msg?: string) => void; onLogout: () => void }) {
+export async function iniciarPuente(nube: Nube, opciones: {
+  onEstado: (e: EstadoSync, msg?: string) => void; onLogout: () => void;
+  /** Cuentas reales de los estudiantes (panel de la profesora). */
+  cuentas?: () => Promise<CuentaEstudiante[]>;
+  /** Aula de un estudiante: solo lectura, nada se guarda. */
+  soloLectura?: boolean;
+}) {
   const secciones = await nube.cargarSecciones();
   // Cuenta nueva (sin datos): estado inicial limpio. Sin esto, la app original carga sus
   // estudiantes y eventos de demostración y crea usuarios con contraseñas de ejemplo.
-  if (!Object.keys(secciones).length) {
+  if (!Object.keys(secciones).length && !opciones.soloLectura) {
     const inicial = {
       students: [], events: [],
       users: [{ id: 'u' + Date.now().toString(36), identifier: '', username: 'profe', role: 'teacher', studentId: null, status: 'active', createdAt: Date.now(), lastLogin: 0, resetReq: 0 }],
@@ -53,10 +78,13 @@ export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: Estado
   // Personalización visual de esta cuenta (imágenes y textos propios). Solo vive en la nube.
   let identidad = (secciones.identidad && typeof secciones.identidad === 'object' ? secciones.identidad : {}) as Identidad;
 
-  // La sesión de la app original: la profesora (las contraseñas antiguas no se usan).
-  const users = Array.isArray(estado.users) ? (estado.users as { id: string; role: string }[]) : [];
-  const profe = users.find((u) => u.role === 'teacher');
-  if (profe) estado.auth = { uid: profe.id, role: 'teacher', at: Date.now() };
+  // Accesos: sin contraseñas y, en el panel de la profesora, con las cuentas reales de sus estudiantes.
+  let users = sinContrasenas(estado.users);
+  if (opciones.cuentas) { try { users = conCuentas(users, await opciones.cuentas()); } catch { /* sin conexión: se muestran los guardados */ } }
+  if (Array.isArray(estado.users)) estado.users = users;
+  // La sesión de la app original: la profesora o, en el aula de un estudiante, el propio estudiante.
+  const sesion = users.find((u) => u.role === 'teacher') ?? (opciones.soloLectura ? users.find((u) => u.role === 'student') : undefined);
+  if (sesion) estado.auth = { uid: sesion.id, role: sesion.role, at: Date.now() };
 
   // La nube es la fuente de verdad: la caché local se reemplaza en cada inicio.
   localStorage.removeItem('tl2');
@@ -70,6 +98,7 @@ export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: Estado
     const json = pendiente; pendiente = null; ocupado = true;
     try {
       const s = JSON.parse(json) as Record<string, unknown>, cambios: Record<string, string> = {};
+      if (Array.isArray(s.users)) s.users = sinContrasenas(s.users);
       if (s.cfg) cfgActual = s.cfg as typeof cfgActual;
       for (const [k, v] of Object.entries(s)) { const t = JSON.stringify(v); if (t !== undefined && ultimo[k] !== t) cambios[k] = t; }
       if (Object.keys(cambios).length) { opciones.onEstado('guardando'); await nube.guardarSecciones(cambios); Object.assign(ultimo, cambios); }
@@ -89,13 +118,15 @@ export async function iniciarPuente(nube: Nube, opciones: { onEstado: (e: Estado
   const subir = (p: Promise<void>) => { subidas.add(p); p.catch((e) => opciones.onEstado('error', 'Archivo: ' + String(e?.message ?? e))).finally(() => subidas.delete(p)); };
 
   const puente = {
-    saveState(json: string) { pendiente = json; opciones.onEstado('pendiente'); programar(); },
+    saveState(json: string) { if (opciones.soloLectura) return; pendiente = json; opciones.onEstado('pendiente'); programar(); },
     putFile(store: 'tl2files' | 'tl2db-kv', clave: string, datos: Blob | ArrayBuffer) {
+      if (opciones.soloLectura) return;
       subir(nube.subirArchivo(store, clave, datos instanceof Blob ? datos : new Blob([datos])));
     },
     // ---- Diapositivas generadas (imágenes de cada página del PDF) en Storage ----
     /** Sube y espera; marca la clave como existente para no repetirla. */
     async putFileAwait(clave: string, datos: Blob, tipo: string) {
+      if (opciones.soloLectura) return;
       const p = nube.subirArchivo('tl2db-kv', clave, new Blob([datos], { type: tipo }));
       subir(p); await p; (await enNube()).add(clave);
     },

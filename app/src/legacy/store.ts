@@ -94,3 +94,18 @@ export function nubeLocal(): Nube {
     },
   };
 }
+
+/**
+ * Aula de un estudiante (solo lectura): sus datos ya filtrados por la base de datos (RPC aula_estudiante) y el
+ * material de sus clases desde la carpeta de su profesora (las políticas solo le dejan leer ese material).
+ * Nunca escribe: ni secciones ni archivos.
+ */
+export function nubeEstudiante(base: Nube, secciones: Record<string, unknown>): Nube {
+  return {
+    cargarSecciones: async () => secciones,
+    guardarSecciones: async () => {},
+    subirArchivo: async () => {},
+    bajarArchivo: (store, clave) => base.bajarArchivo(store, clave),
+    listarArchivos: (store) => base.listarArchivos(store).catch(() => []),
+  };
+}
