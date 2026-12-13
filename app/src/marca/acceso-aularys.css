@@ -1,0 +1,44 @@
+/* Pantallas sin sesión con la identidad de Aularys: morado, lavanda, rosa pastel y crema. */
+.aa-pantalla {
+  display: block; padding: clamp(16px, 4vw, 48px);
+  background:
+    radial-gradient(circle at 8% 12%, #ffffffb3 0, transparent 38%),
+    radial-gradient(circle at 92% 18%, #fbd9ef99 0, transparent 40%),
+    radial-gradient(circle at 78% 92%, #fff4dfcc 0, transparent 42%),
+    linear-gradient(150deg, #efe4fc 0%, #f8eefb 48%, #fff7ec 100%);
+}
+.aa-grid {
+  min-height: calc(100vh - 2 * clamp(16px, 4vw, 48px)); max-width: 1180px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); align-items: center; gap: clamp(24px, 5vw, 72px);
+}
+.aa-tarjeta {
+  width: 100%; padding: clamp(26px, 3.2vw, 40px); border-radius: 30px; text-align: left;
+  background: #fffdfa; border: 1px solid #e6d6f7;
+  box-shadow: 0 24px 60px -24px #5b1f8e40, 0 2px 6px #3b0f5f0f;
+}
+.aa-logo { display: block; width: 200px; max-width: 70%; height: auto; margin: 0 0 22px; }
+.aa-tarjeta h1 { font-family: 'Fredoka', 'Nunito', system-ui, sans-serif; font-weight: 600; font-size: clamp(28px, 3vw, 34px); color: #3b0f5f; margin: 0 0 8px; }
+.aa-lema { font-size: 16px; line-height: 1.45; color: #6b5a7e; margin: 0 0 18px; }
+.aa-tarjeta .lg-form { margin-top: 0; gap: 14px; }
+.aa-tarjeta .lg-form label { color: #3b0f5f; }
+.aa-tarjeta .lg-form input { background: #fdfaff; border-color: #e2d3f4; border-radius: 16px; padding: 12px 15px; }
+.aa-tarjeta .lg-form input:focus { outline: 3px solid #b48be6; outline-offset: 0; border-color: #5b1f8e; }
+.aa-tarjeta .btn { width: 100%; min-height: 48px; margin-top: 4px; background: linear-gradient(135deg, #6a2bb0, #4a1478); box-shadow: 0 10px 22px -10px #5b1f8ecc; }
+.aa-tarjeta .btn:hover { background: linear-gradient(135deg, #5b1f8e, #3b0f5f); }
+.aa-tarjeta .err { background: #fdecef; color: #a3213a; border-radius: 12px; padding: 8px 12px; margin: 0; }
+.aa-tarjeta .lg-enlace { color: #8a2f9e; }
+.aa-ilus { margin: 0; display: flex; justify-content: center; align-items: center; min-width: 0; }
+.aa-ilus img { width: 100%; max-width: 640px; height: auto; max-height: 80vh; object-fit: contain; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 18px 30px #5b1f8e1f); }
+
+/* Tablet y móvil: la ilustración arriba (completa, más pequeña) y la tarjeta debajo. */
+@media (max-width: 900px) {
+  .aa-grid { grid-template-columns: 1fr; justify-items: center; align-content: start; gap: 8px; min-height: 0; }
+  .aa-ilus { order: -1; }
+  .aa-ilus img { max-width: min(78vw, 460px); max-height: 32vh; }
+  .aa-tarjeta { max-width: 460px; }
+}
+@media (max-width: 480px) {
+  .aa-ilus img { max-height: 24vh; }
+  .aa-tarjeta { padding: 24px 20px; border-radius: 26px; }
+  .aa-logo { width: 170px; margin-bottom: 16px; }
+}

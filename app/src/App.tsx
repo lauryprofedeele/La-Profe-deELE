@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
+import AccesoAularys, { LEMA_ACCESO } from './marca/AccesoAularys';
 import LegacyApp, { type Espacio } from './legacy/LegacyApp';
 import { RESERVADOS, construirRuta, leerRuta, slugValido, sugerirSlug } from './rutas/rutas';
 import { nubeLocal, nubeSupabase } from './legacy/store';
@@ -117,15 +118,9 @@ export function Logotipo() {
   return <img className="lg-logo" src="/sitio/logo-aularys.webp" alt="Aularys" width="150" height="50" />;
 }
 
+/** Pantallas sin sesión (acceso, avisos, carga): diseño predeterminado de Aularys. */
 function Marco({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="lg-wrap">
-      <div className="lg-card">
-        <Logotipo />
-        {children}
-      </div>
-    </div>
-  );
+  return <AccesoAularys>{children}</AccesoAularys>;
 }
 
 function SinConfiguracion() {
@@ -153,7 +148,8 @@ function Login() {
 
   return (
     <Marco>
-      <h1>Te damos la bienvenida a Aularys</h1>
+      <h1>Bienvenido a Aularys</h1>
+      <p className="aa-lema">{LEMA_ACCESO}</p>
       <form onSubmit={entrar} className="lg-form">
         <label>Correo<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Contraseña<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
