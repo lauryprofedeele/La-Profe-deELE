@@ -9,8 +9,22 @@
     <meta property="og:title" content="ProfesELE" />
     <meta property="og:site_name" content="ProfesELE" />
     <meta name="robots" content="noindex" />
+    <!-- Sitio público (/, /planes, /sobre-nosotros) frente a la aplicación privada. En las rutas privadas:
+         noindex desde el primer momento y el HTML del sitio público (prerenderizado) nunca se muestra. -->
+    <script>
+      (function () {
+        var p = location.pathname.replace(/\/+$/, '') || '/';
+        var publica = /^\/(index|planes|sobre-nosotros)?(\.html)?$/.test(p);
+        if (publica && !/(access_token|refresh_token|type=recovery|error_description)/.test(location.hash) && !/[?&](code|token_hash|error_description)=/.test(location.search)) return;
+        document.documentElement.className += ' ay-app';
+        document.title = 'ProfesELE · La Profe Laury';
+        var r = document.querySelector('meta[name="robots"]');
+        if (!r) { r = document.createElement('meta'); r.name = 'robots'; document.head.appendChild(r); }
+        r.content = 'noindex';
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>

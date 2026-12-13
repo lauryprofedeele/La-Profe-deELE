@@ -15,6 +15,8 @@ export const RESERVADOS = new Set([
   'profe', 'profes', 'profesele', 'inicio', 'clases', 'scripts', 'aula', 'calendario', 'pizarra', 'pizarras', 'www', 'static',
   'public', 'publico', 'soporte', 'ayuda', 'terminos', 'privacidad', 'legal', 'blog', 'mail', 'correo', 'cdn', 'supabase',
   'version', 'index', 'favicon', 'robots', 'sitemap', 'null', 'undefined',
+  // Sitio público de Aularys y futuras rutas de registro y pago.
+  'planes', 'precios', 'sobre-nosotros', 'nosotros', 'aularys', 'pago', 'pagos', 'checkout', 'suscripcion', 'sitio', 'preguntas',
 ]);
 
 export const formatoSlug = (s: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) && s.length >= 3 && s.length <= 40;
