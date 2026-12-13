@@ -9,7 +9,8 @@ const MAL = 'Usuario o contraseña incorrectos.';
 /**
  * Inicio de sesión con nombre de usuario + contraseña (profesores y estudiantes, sin elegir tipo de cuenta).
  * - Nombre de usuario → Edge Function «iniciar-sesion» (resuelve la cuenta en el servidor y devuelve solo la sesión).
- * - Transición: si se escribe un correo (contiene «@»), se entra con correo como antes (profesores sin usuario aún).
+ * - Profesores: también con su correo (contiene «@» después del primer carácter) o con la dirección de su espacio.
+ * - Estudiantes: solo nombre de usuario (sus cuentas no tienen correo).
  * - El rol y el destino (panel de profesora o del estudiante) los decide ConNube con mi_ruta().
  */
 export default function Login() {
@@ -24,7 +25,7 @@ export default function Login() {
     setBusy(true); setError('');
     try {
       const u = usuario.trim();
-      if (u.includes('@')) {
+      if (u.indexOf('@') > 0) {
         const { error } = await supabase!.auth.signInWithPassword({ email: u, password });
         if (error) throw error;
       } else {
@@ -44,11 +45,11 @@ export default function Login() {
       <h1>Bienvenido a Aularys</h1>
       <p className="aa-lema">{LEMA_ACCESO}</p>
       <form onSubmit={entrar} className="lg-form">
-        <label>Nombre de usuario<input autoComplete="username" autoCapitalize="none" spellCheck={false} value={usuario} onChange={(e) => setUsuario(e.target.value)} required /></label>
+        <label>Usuario o correo<input autoComplete="username" autoCapitalize="none" spellCheck={false} value={usuario} onChange={(e) => setUsuario(e.target.value)} required /></label>
         <label>Contraseña<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Entrando…' : 'Iniciar sesión'}</button>
-        <p className="lg-nota">¿Eres profesora o profesor y aún no configuraste tu nombre de usuario? Escribe tu correo.</p>
+        <p className="lg-nota">Estudiantes: escribe el usuario que te dio tu profesora (no necesitas correo). Profesores: tu usuario, la dirección de tu espacio o tu correo.</p>
         <button type="button" className="lg-enlace" onClick={() => setModo('recuperar')}>¿Olvidaste tu contraseña?</button>
       </form>
     </Marco>

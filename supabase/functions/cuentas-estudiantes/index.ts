@@ -35,6 +35,12 @@ async function usuarioValido(u: string) {
   return !error && data === true;
 }
 
+/** ¿Lo usa ya otra cuenta como nombre de usuario o como dirección de espacio? */
+async function usuarioOcupado(u: string, salvo?: string) {
+  const { data } = await admin.from('profiles').select('id').or(`username.eq.${u},slug.eq.${u}`);
+  return (data ?? []).some((p) => p.id !== salvo);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return error(405, 'metodo');
@@ -77,7 +83,7 @@ Deno.serve(async (req) => {
 
   if (!sid || !propios.has(sid)) return error(404, 'estudiante');
   const cuenta = (await cuentas()).find((c) => c.legacy_student_id === sid) ?? null;
-  const usuario = typeof b.usuario === 'string' ? b.usuario.trim().toLowerCase() : '';
+  const usuario = typeof b.usuario === 'string' ? b.usuario.normalize('NFKC').replace(/\s+/g, '').replace(/^@/, '').toLowerCase() : '';
   const propia = typeof b.contrasena === 'string' ? b.contrasena : '';
   if (propia && (propia.length < 8 || propia.length > 72)) return error(400, 'contrasena');
 
@@ -85,8 +91,7 @@ Deno.serve(async (req) => {
     case 'crear': {
       if (cuenta) return error(409, 'ya-existe');
       if (!(await usuarioValido(usuario))) return error(400, 'formato');
-      const { data: ocupado } = await admin.from('profiles').select('id').eq('username', usuario).maybeSingle();
-      if (ocupado) return error(409, 'ocupado');
+      if (await usuarioOcupado(usuario)) return error(409, 'ocupado');
       const contrasena = propia || generar();
       const activo = b.activo !== false;
       const { data: nuevo, error: e1 } = await admin.auth.admin.createUser({
@@ -113,6 +118,7 @@ Deno.serve(async (req) => {
     case 'usuario': {
       if (!cuenta) return error(404, 'sin-cuenta');
       if (!(await usuarioValido(usuario))) return error(400, 'formato');
+      if (await usuarioOcupado(usuario, cuenta.id)) return error(409, 'ocupado');
       const { error: e } = await admin.from('profiles').update({ username: usuario }).eq('id', cuenta.id);
       if (e) return error(e.code === '23505' ? 409 : 500, e.code === '23505' ? 'ocupado' : 'usuario');
       return resp(200, { usuario });
