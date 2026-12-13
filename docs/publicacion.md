@@ -29,7 +29,7 @@ Nunca poner la clave secreta de Supabase (`sb_secret_…`) en Cloudflare ni en e
 
 ## Comprobar tras publicar
 
-- La portada muestra el sitio público de Aularys; `/entrar` muestra «Te damos la bienvenida a Aularys».
+- La portada muestra el sitio público de Aularys; `/entrar` muestra «Bienvenido a Aularys».
 - `/version.json` muestra el último commit de `main`.
 - `/legacy/Main.dc.html` responde (redirige a `/legacy/Main.dc`; lo usa la app por dentro).
 
@@ -42,6 +42,12 @@ En Supabase → Authentication → URL Configuration:
 No hace falta para iniciar sesión con correo y contraseña.
 
 ## Retirar los respaldos (solo cuando se decida)
+
+Las direcciones antiguas (`profes.deele.workers.dev`, `profesele.deele.workers.dev` y `*.vercel.app`) redirigen a
+`https://aularys.deele.workers.dev` conservando ruta, parámetros y `#` (script al principio de `index.html`).
+Una vez publicada esa versión en ellas, se desconectan de GitHub para que dejen de compilar; no se borran.
+
+- Worker `profes`: Settings → Build → desconectar el repositorio.
 
 - Worker `profesele`: Settings → Build → desconectar el repositorio (deja de actualizarse; su última versión sigue publicada).
 - Vercel: proyecto `la-profe-deele` → Settings → Git → **Disconnect**; después, si se quiere, borrar el proyecto.

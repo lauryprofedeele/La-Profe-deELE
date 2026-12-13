@@ -2,6 +2,15 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // Direcciones antiguas (profes, profesele y Vercel) → dirección oficial de Aularys (DIRECCION_OFICIAL en
+      // src/config/sitio.ts), conservando ruta, parámetros y #, para que enlaces, marcadores y correos antiguos sigan sirviendo.
+      (function () {
+        var h = location.hostname;
+        if (h === 'profes.deele.workers.dev' || h === 'profesele.deele.workers.dev' || /\.vercel\.app$/.test(h))
+          location.replace('https://aularys.deele.workers.dev' + location.pathname + location.search + location.hash);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Aularys</title>
     <meta name="description" content="Aularys: plataforma todo en uno para profesores y tutores independientes." />
