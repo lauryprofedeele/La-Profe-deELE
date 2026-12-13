@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { iniciarPuente, type EstadoSync } from './bridge';
-import { vigilarIdentidad, type Ranura } from './identidad';
+import { vigilarIdentidad, type Identidad, type Ranura } from './identidad';
 import Editor from './Editor';
 import { Logotipo } from '../App';
 import type { Nube } from './store';
@@ -11,6 +11,7 @@ import EditorAcceso, { type GestorApariencia } from '../acceso/EditorAcceso';
 import { urlAbsoluta } from '../config/sitio';
 import { construirRuta, type Area } from '../rutas/rutas';
 import type { GestorEstudiantes } from '../acceso/estudiantes';
+import { esRanuraPanel, type GestorPanel, type PanelEstudiante, type PlanEfectivo } from '../acceso/membresia';
 
 /** Espacio de la sesión: identificador URL del profesor y área (panel de profesor o de estudiante). */
 export interface Espacio {
@@ -23,6 +24,13 @@ export interface Espacio {
   estudiantes?: GestorEstudiantes;
   /** Aula de un estudiante: solo lectura, sin personalizar ni guardar. */
   soloLectura?: boolean;
+  /** Panel de la profesora: abre la vista de estudiante (con su estudiante de demostración). */
+  onVistaEstudiante?: () => void;
+  /** Vista de estudiante de la profesora: datos de demostración, sin guardar nada; en Pro Plus edita logo y banners. */
+  vistaPrevia?: {
+    plan: PlanEfectivo; diasPrueba: number; panel?: GestorPanel;
+    identidad: (p: PanelEstudiante) => Identidad; onVolver: () => void;
+  };
 }
 
 const TEXTO: Record<EstadoSync, string> = { ok: 'Guardado', pendiente: 'Cambios sin guardar…', guardando: 'Guardando…', error: 'Error al guardar: reintentando' };
@@ -107,29 +115,59 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
     pie.current = window.setInterval(medir, 400);
   };
   const alternar = () => { const si = !editando; setEditando(si); control.current?.editar(si); };
+  const vista = espacio.vistaPrevia;
+  const puedePersonalizar = vista ? !!vista.panel : !espacio.soloLectura;
+  // Antes de pasar a la vista de estudiante se guarda todo lo pendiente del panel de la profesora.
+  const abrirVista = async () => { try { await puente.current?.flush(); } finally { espacio.onVistaEstudiante?.(); } };
   return (
     <>
       <iframe className="legacy" src="/legacy/Main.dc.html" title="Aularys"
         onLoad={(e) => {
           const d = e.currentTarget.contentDocument; if (!d) return;
           control.current?.detener();
-          control.current = vigilarIdentidad(d, { cfg: () => puente.current?.cfg(), identidad: () => puente.current?.identidad() || {}, onEditar: setRanura });
+          control.current = vigilarIdentidad(d, {
+            cfg: () => puente.current?.cfg(), identidad: () => puente.current?.identidad() || {}, onEditar: setRanura,
+            editable: vista ? (r) => r.tipo === 'img' && esRanuraPanel(r.clave) : undefined,
+          });
           if (editando) control.current.editar(true);
           vigilarPie(e.currentTarget);
         }} />
-      {!espacio.soloLectura && <button type="button" className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
-        title={editando ? 'Terminar de personalizar' : 'Personalizar'}
-        aria-label={editando ? 'Terminar de personalizar' : 'Personalizar'} aria-pressed={editando}>
+      {puedePersonalizar && <button type="button" className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
+        title={editando ? 'Terminar de personalizar' : vista ? 'Personalizar el panel de tus estudiantes' : 'Personalizar'}
+        aria-label={editando ? 'Terminar de personalizar' : vista ? 'Personalizar el panel de tus estudiantes' : 'Personalizar'} aria-pressed={editando}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           {editando
             ? <path d="M5 12.5l4.5 4.5L19 7.5" />
             : <><path d="M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20z" /><path d="M13.8 7l3.2 3.2" /></>}
         </svg>
       </button>}
-      {editando && !ranura && <div className="pe-aviso">Pulsa un lápiz ✏️ para cambiar esa imagen o texto</div>}
+      {editando && !ranura && <div className="pe-aviso">{vista ? 'Pulsa un lápiz ✏️ para cambiar el logo o un banner de tus estudiantes' : 'Pulsa un lápiz ✏️ para cambiar esa imagen o texto'}</div>}
+      {espacio.onVistaEstudiante && (
+        <button type="button" className="pe-vista" onClick={abrirVista} title="Ver tu aula como la ve un estudiante (estudiante de demostración)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+          <span>Vista de estudiante</span>
+        </button>
+      )}
+      {vista && (
+        <div className="pe-previa-barra" role="status">
+          <strong>👁️ Vista de estudiante</strong>
+          <span>Así ven tu aula tus estudiantes · datos de demostración: nada de lo que hagas aquí se guarda ni afecta a estudiantes reales.</span>
+          {vista.plan === 'pro_plus'
+            ? <span>{vista.diasPrueba ? `Prueba gratuita de Pro Plus: ${vista.diasPrueba === 1 ? 'queda 1 día' : `quedan ${vista.diasPrueba} días`}. ` : ''}Usa el lápiz ✏️ para cambiar el logo y los banners que ven tus estudiantes.</span>
+            : <span>Cambiar el logo y los banners del panel de tus estudiantes es exclusivo de <b>Pro Plus</b>.</span>}
+          <button type="button" className="btn" onClick={vista.onVolver}>Volver a mi panel</button>
+        </div>
+      )}
       {ranura && puente.current && (
         <Editor ranura={ranura} identidad={puente.current.identidad()}
-          onGuardar={async (n) => { await puente.current!.guardarIdentidad(n); control.current?.refrescar(); }}
+          onGuardar={async (n) => {
+            if (vista?.panel) {
+              // Vista de estudiante (Pro Plus): se guarda solo la ranura editada, en la personalización del panel.
+              const p = await vista.panel.guardar(ranura.clave, ranura.tipo === 'img' ? n.imgs?.[ranura.clave] ?? null : null);
+              puente.current!.mostrarIdentidad(vista.identidad(p));
+            } else await puente.current!.guardarIdentidad(n);
+            control.current?.refrescar();
+          }}
           onCerrar={() => setRanura(null)} />
       )}
       {editRuta && espacio.cambiarSlug && espacio.disponible && (

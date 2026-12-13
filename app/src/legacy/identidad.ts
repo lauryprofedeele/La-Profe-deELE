@@ -15,7 +15,7 @@ export type Ranura =
 
 /** Imágenes personales de La Profe Laury dentro de legacy/assets (por fragmento del nombre). */
 const PERSONALES = ['efe73419', 'dfd31e02', '8eeaf0fe', '4812b0ea', '7b368d87', 'f49ba286', 'b9a1f859', 'a205e88c', 'cf379f68', 'bad37b7e', '/_blob/'];
-const LOGO = '527617ff';
+export const LOGO = '527617ff';
 export const LOGO_NEUTRO = '/brand/aularys.webp';
 const MARCA_PERSONAL = 'La Profe Laury';
 
@@ -29,6 +29,7 @@ const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!importa
   + '.pl{background-image:none!important}';
 const CSS_EDITOR = `.pe-oculta{display:none!important}
 html.pe-editando .pe-oculta{display:revert!important;opacity:.35;outline:2px dashed #5b1f8e}
+html.pe-editando .pe-oculta.pe-fija{display:none!important}
 #pe-lapices{position:fixed;inset:0;pointer-events:none;z-index:2147483647}
 #pe-lapices button{position:fixed;pointer-events:auto;width:28px;height:28px;border-radius:50%;border:2px solid #5b1f8e;background:#fff;color:#5b1f8e;font-size:14px;line-height:1;cursor:pointer;box-shadow:0 2px 8px #0003;padding:0;display:flex;align-items:center;justify-content:center}
 #pe-lapices button:hover{background:#5b1f8e;color:#fff}`;
@@ -46,7 +47,11 @@ function claveDe(src: string | null): string | null {
 const esPersonal = (clave: string, orig: string) => PERSONALES.some((p) => orig.includes(p)) || clave.startsWith('blob-');
 export const etiquetaDe = (clave: string) => ETIQUETAS[clave] || (clave.startsWith('blob-') ? 'Banner de sección' : 'Imagen');
 
-type Opciones = { cfg: () => CfgVisual | undefined; identidad: () => Identidad; onEditar: (r: Ranura) => void };
+type Opciones = {
+  cfg: () => CfgVisual | undefined; identidad: () => Identidad; onEditar: (r: Ranura) => void;
+  /** Qué se puede editar (p. ej. en la vista de estudiante: solo el logo y los banners). */
+  editable?: (r: Ranura) => boolean;
+};
 
 /** Aplica la identidad de la cuenta al documento del iframe y gestiona los lápices de edición. */
 export function vigilarIdentidad(doc: Document, op: Opciones) {
@@ -91,6 +96,8 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       if (a?.url) { img.style.objectFit = a.ajuste || 'cover'; img.style.objectPosition = a.pos || '50% 50%'; img.dataset.peAj = '1'; }
       else if (img.dataset.peAj) { img.style.objectFit = ''; img.style.objectPosition = ''; delete img.dataset.peAj; }
       img.classList.toggle('pe-oculta', ocultar);
+      // Lo que no se puede editar aquí (p. ej. en la vista de estudiante) sigue oculto también al personalizar.
+      img.classList.toggle('pe-fija', ocultar && !!op.editable && !op.editable({ tipo: 'img', clave: k, etiqueta: '', actual: '', forma: 'img' }));
       // Fondo difuminado de los banners (variable --bi en el contenedor).
       const cont = img.parentElement?.closest<HTMLElement>('[style*="--bi"]');
       if (cont) {
@@ -145,6 +152,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
     const vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
     let i = 0;
     for (const { el, r } of objetivos) {
+      if (op.editable && !op.editable(r)) continue;
       const b = el.getBoundingClientRect();
       if (b.width < 8 || b.height < 8 || b.bottom < 0 || b.top > vh || b.right < 0 || b.left > vw) continue;
       const pos = `${Math.round(b.left)},${Math.round(b.top)}`;

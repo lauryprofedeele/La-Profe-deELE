@@ -161,6 +161,8 @@ export async function iniciarPuente(nube: Nube, opciones: {
       try { await nube.guardarSecciones({ identidad: json }); } catch (e) { opciones.onEstado('error', String((e as Error)?.message ?? e)); throw e; }
       identidad = nueva; ultimo.identidad = json; opciones.onEstado(pendiente ? 'pendiente' : 'ok');
     },
+    /** Cambia la identidad mostrada sin guardarla (vista de estudiante: la del panel se guarda aparte). */
+    mostrarIdentidad(nueva: Identidad) { identidad = nueva; },
     /** Espera a que no quede nada por guardar (para cerrar sesión sin perder cambios). */
     async flush() { window.clearTimeout(temporizador); await vaciar(); await Promise.allSettled([...subidas]); },
   };

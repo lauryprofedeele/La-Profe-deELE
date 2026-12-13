@@ -10,6 +10,8 @@ import { RESERVADOS, construirRuta, leerRuta, slugValido, sugerirSlug } from './
 import { usuarioValido } from './acceso/usuario';
 import { nubeEstudiante, nubeLocal, nubeSupabase, type Nube } from './legacy/store';
 import { gestorEstudiantesLocal, type GestorEstudiantes } from './acceso/estudiantes';
+import { cargarMembresia, conPanel, diasDePrueba, gestorPanel, type Membresia, type PanelEstudiante } from './acceso/membresia';
+import type { Identidad } from './legacy/identidad';
 
 /** La pantalla de acceso usa la apariencia del profesor cuyo identificador está en la dirección (o la predeterminada). */
 export default function App() {
@@ -45,7 +47,7 @@ function Contenido() {
   return <ConNube session={session} />;
 }
 
-type Perfil = { rol: 'teacher' | 'student'; slug: string | null; estudiante: string | null; usuario?: string | null; marcaPropia?: boolean };
+type Perfil = { rol: 'teacher' | 'student'; slug: string | null; estudiante: string | null; usuario?: string | null; marcaPropia?: boolean; membresia?: Membresia | null };
 
 /** Apariencia de la pantalla de acceso de la cuenta de la sesión (bucket «acceso-publico», carpeta <id>/). */
 function gestorAparienciaNube(uid: string, originales: boolean): GestorApariencia {
@@ -140,16 +142,31 @@ function ConNube({ session }: { session: Session }) {
       if (p.rol === 'teacher') {
         const c = await supabase!.from('app_sections').select('data').eq('teacher_id', session.user.id).eq('section', 'cfg').maybeSingle();
         p.marcaPropia = (c.data?.data as { marca?: string } | null)?.marca === 'laury';
+        try { p.membresia = await cargarMembresia(supabase!); } catch { if (vivo) setPerfil('error'); return; }
       }
       if (vivo) setPerfil(p);
     })();
     return () => { vivo = false; };
   }, [session.user.id]);
 
+  // Vista de estudiante: el estudiante de demostración de esta profesora (vista_estudiante_demo), nunca datos reales.
+  const [vista, setVista] = useState<VistaDemo | null>(null);
+  const abrirVista = useCallback(async () => {
+    const r = await supabase!.rpc('vista_estudiante_demo');
+    if (r.error || !r.data) { alert('No se pudo abrir la vista de estudiante. Revisa tu conexión e inténtalo de nuevo.'); return; }
+    setVista(r.data as VistaDemo);
+  }, []);
+  const slugActual = perfil && typeof perfil !== 'string' ? perfil.slug : null;
+  const cerrarVista = useCallback(() => { if (slugActual) history.replaceState(null, '', construirRuta(slugActual, ['inicio'])); setVista(null); }, [slugActual]);
+
   const espacio = useMemo<Espacio | null>(() => {
     if (!perfil || typeof perfil === 'string' || perfil.rol !== 'teacher' || !perfil.slug) return null;
+    // Recarga durante la vista de estudiante: se vuelve al panel propio.
+    const r = leerRuta(location.pathname);
+    if (r.resto[0] === 'estudiante' && r.resto[1] === DEMO) history.replaceState(null, '', construirRuta(perfil.slug, ['inicio']));
     fijarDireccion(perfil.slug);
     return {
+      onVistaEstudiante: abrirVista,
       slug: perfil.slug, area: 'profe',
       disponible: async (s) => { const r = await supabase!.rpc('slug_disponible', { s }); if (r.error) throw r.error; return !!r.data; },
       cambiarSlug: async (s) => { const r = await supabase!.rpc('cambiar_slug', { s }); if (r.error) throw r.error; return r.data as string; },
@@ -159,13 +176,15 @@ function ConNube({ session }: { session: Session }) {
       apariencia: gestorAparienciaNube(session.user.id, !!perfil.marcaPropia),
       estudiantes: gestorEstudiantesNube(),
     };
-  }, [perfil, session.user.id]);
+  }, [perfil, session.user.id, abrirVista]);
   const nube = useMemo(() => (espacio ? nubeSupabase(supabase!, session.user.id) : null), [espacio, session.user.id]);
 
   if (!perfil) return <Marco><p>Cargando Aularys…</p></Marco>;
   if (perfil === 'error') return <Marco><h1>No se pudo abrir tu espacio</h1><p>Revisa tu conexión e inténtalo de nuevo.</p><button className="btn" onClick={() => location.reload()}>Reintentar</button></Marco>;
   if (perfil === 'sin-perfil') return <SinAcceso onSalir={salir} texto="Esta cuenta todavía no tiene un espacio en Aularys." />;
   if (perfil.rol === 'student') return <AreaEstudiante perfil={perfil} onSalir={salir} />;
+  if (perfil.membresia?.efectivo === 'vencida') return <PantallaMembresia membresia={perfil.membresia} onSalir={salir} />;
+  if (vista && perfil.slug) return <VistaEstudiante datos={vista} slug={perfil.slug} uid={session.user.id} membresia={perfil.membresia ?? null} onVolver={cerrarVista} />;
   return <LegacyApp nube={nube!} onSalir={salir} espacio={espacio!} />;
 }
 
@@ -179,11 +198,12 @@ function AreaEstudiante({ perfil, onSalir }: { perfil: Perfil; onSalir: () => Pr
   useEffect(() => { if (perfil.slug && perfil.estudiante) fijarDireccion(perfil.slug, perfil.estudiante); }, [perfil.slug, perfil.estudiante]);
   useEffect(() => {
     let vivo = true;
-    supabase!.rpc('aula_estudiante').then(({ data, error }) => {
+    Promise.all([supabase!.rpc('aula_estudiante'), supabase!.rpc('panel_estudiante_activo')]).then(([{ data, error }, panel]) => {
       if (!vivo) return;
       const a = data as { secciones: Record<string, unknown>; profesora: string } | null;
       if (error || !a?.secciones) { setAula('error'); return; }
-      setAula({ nube: nubeEstudiante(nubeSupabase(supabase!, a.profesora), a.secciones) });
+      const secciones = { ...a.secciones, identidad: conPanel(supabase!, a.secciones.identidad as Identidad | undefined, panel.error ? null : (panel.data as PanelEstudiante | null)) };
+      setAula({ nube: nubeEstudiante(nubeSupabase(supabase!, a.profesora), secciones) });
     });
     return () => { vivo = false; };
   }, []);
@@ -192,6 +212,65 @@ function AreaEstudiante({ perfil, onSalir }: { perfil: Perfil; onSalir: () => Pr
   if (aula === 'error') return <Marco><h1>No se pudo abrir tu aula</h1><p>Revisa tu conexión e inténtalo de nuevo.</p><button className="btn" onClick={() => location.reload()}>Reintentar</button></Marco>;
   if (!aula) return <Marco><p>Cargando tu aula…</p></Marco>;
   return <LegacyApp nube={aula.nube} onSalir={onSalir} espacio={espacio} />;
+}
+
+const DEMO = 'sdemo';
+type VistaDemo = { nombre: string; plan: 'pro' | 'pro_plus'; panel: PanelEstudiante | null; secciones: Record<string, unknown> };
+
+/**
+ * «Vista de estudiante» del panel de la profesora: su estudiante de demostración en el aula de estudiante, en solo
+ * lectura (no guarda nada ni toca estudiantes reales). En Pro Plus, el lápiz cambia el logo y los banners que verán
+ * sus estudiantes; el servidor vuelve a comprobar el plan en cada guardado.
+ */
+function VistaEstudiante({ datos, slug, uid, membresia, onVolver }: { datos: VistaDemo; slug: string; uid: string; membresia: Membresia | null; onVolver: () => void }) {
+  const base = datos.secciones.identidad as Identidad | undefined;
+  const nube = useMemo(() => nubeEstudiante(nubeSupabase(supabase!, uid), { ...datos.secciones, identidad: conPanel(supabase!, base, datos.panel) }), [datos, uid, base]);
+  const espacio = useMemo<Espacio>(() => {
+    history.replaceState(null, '', construirRuta(slug, ['estudiante', DEMO, 'inicio']));
+    return {
+      slug, area: 'estudiante', soloLectura: true,
+      vistaPrevia: {
+        plan: datos.plan, diasPrueba: membresia ? diasDePrueba(membresia) : 0,
+        panel: datos.plan === 'pro_plus' ? gestorPanel(supabase!, uid, datos.panel) : undefined,
+        identidad: (p) => conPanel(supabase!, base, p), onVolver,
+      },
+    };
+  }, [datos, slug, uid, membresia, base, onVolver]);
+  return <LegacyApp nube={nube} onSalir={onVolver} espacio={espacio} />;
+}
+
+/**
+ * La prueba gratuita terminó y no hay membresía activa: hay que elegir una para continuar. Los datos y la
+ * personalización se conservan intactos. La elección queda registrada en el servidor (elegir_membresia) y se activa
+ * al confirmar el pago; el plan nunca lo cambia la app.
+ */
+function PantallaMembresia({ membresia, onSalir }: { membresia: Membresia; onSalir: () => void }) {
+  const [elegida, setElegida] = useState(membresia.solicitada);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  const elegir = async (m: 'pro' | 'pro_plus') => {
+    setOcupado(true); setError('');
+    const r = await supabase!.rpc('elegir_membresia', { m });
+    setOcupado(false);
+    if (r.error) setError('No se pudo registrar tu elección. Inténtalo de nuevo.'); else setElegida(m);
+  };
+  return (
+    <Marco>
+      <h1>Tu prueba gratuita terminó</h1>
+      <p>Disfrutaste de 14 días de Aularys con todas las funciones de Pro Plus. Para seguir usando tu espacio, elige tu membresía. Tus estudiantes, clases y personalizaciones se conservan.</p>
+      <div className="mb-planes">
+        <button type="button" className={`mb-plan ${elegida === 'pro' ? 'mb-elegido' : ''}`} disabled={ocupado} onClick={() => elegir('pro')}>
+          <strong>Pro</strong><span>Todas las herramientas para tus clases y la vista de estudiante.</span>
+        </button>
+        <button type="button" className={`mb-plan ${elegida === 'pro_plus' ? 'mb-elegido' : ''}`} disabled={ocupado} onClick={() => elegir('pro_plus')}>
+          <strong>Pro Plus</strong><span>Todo lo de Pro y, además, tu logo y tus banners en el panel de tus estudiantes.</span>
+        </button>
+      </div>
+      {elegida && <p className="ok">Elegiste <b>{elegida === 'pro_plus' ? 'Pro Plus' : 'Pro'}</b>. Tu membresía se activará en cuanto se confirme el pago.</p>}
+      {error && <p className="err">{error}</p>}
+      <button className="btn sec" onClick={onSalir}>Cerrar sesión</button>
+    </Marco>
+  );
 }
 
 function SinAcceso({ texto, onSalir }: { texto: string; onSalir: () => void }) {
