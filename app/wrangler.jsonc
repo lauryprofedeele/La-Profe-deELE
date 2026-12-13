@@ -1,7 +1,8 @@
-// Cloudflare Workers (solo archivos estáticos) para ProfesELE.
+// Cloudflare Workers (solo archivos estáticos) para Aularys → https://aularys.deele.workers.dev
 // Workers Builds: Root directory = app · Deploy command = npx wrangler deploy
+// (Workers Builds usa el nombre del Worker conectado; un `wrangler deploy` manual publica en «aularys».)
 {
-  "name": "profes",
+  "name": "aularys",
   "compatibility_date": "2026-12-08",
   // Wrangler compila la app antes de desplegar, aunque el panel no tenga "Build command".
   "build": {
@@ -13,6 +14,6 @@
     "not_found_handling": "single-page-application"
   }
   // Dominio propio (cuando exista): añadir aquí, sin tocar el código de la app, p. ej.
-  // "routes": [{ "pattern": "profesele.com", "custom_domain": true }]
-  // y compilar con VITE_SITE_URL=https://profesele.com (ver src/config/sitio.ts).
+  // "routes": [{ "pattern": "aularys.com", "custom_domain": true }]
+  // y compilar con VITE_SITE_URL=https://aularys.com (ver src/config/sitio.ts).
 }

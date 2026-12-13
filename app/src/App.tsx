@@ -76,9 +76,9 @@ function ConNube({ session }: { session: Session }) {
   }, [perfil]);
   const nube = useMemo(() => (espacio ? nubeSupabase(supabase!, session.user.id) : null), [espacio, session.user.id]);
 
-  if (!perfil) return <Marco><p>Cargando ProfesELE…</p></Marco>;
+  if (!perfil) return <Marco><p>Cargando Aularys…</p></Marco>;
   if (perfil === 'error') return <Marco><h1>No se pudo abrir tu espacio</h1><p>Revisa tu conexión e inténtalo de nuevo.</p><button className="btn" onClick={() => location.reload()}>Reintentar</button></Marco>;
-  if (perfil === 'sin-perfil') return <SinAcceso onSalir={salir} texto="Esta cuenta todavía no tiene un espacio en ProfesELE." />;
+  if (perfil === 'sin-perfil') return <SinAcceso onSalir={salir} texto="Esta cuenta todavía no tiene un espacio en Aularys." />;
   if (perfil.rol === 'student') return <AreaEstudiante perfil={perfil} onSalir={salir} />;
   return <LegacyApp nube={nube!} onSalir={salir} espacio={espacio!} />;
 }
@@ -90,7 +90,7 @@ function ConNube({ session }: { session: Session }) {
  */
 function AreaEstudiante({ perfil, onSalir }: { perfil: Perfil; onSalir: () => void }) {
   useEffect(() => { if (perfil.slug && perfil.estudiante) fijarDireccion(perfil.slug, perfil.estudiante); }, [perfil.slug, perfil.estudiante]);
-  return <SinAcceso onSalir={onSalir} texto="Tu profesora todavía no ha activado el acceso de estudiantes a ProfesELE. Cuando lo haga, aquí verás tus clases, tareas y pizarras." />;
+  return <SinAcceso onSalir={onSalir} texto="Tu profesora todavía no ha activado el acceso de estudiantes a Aularys. Cuando lo haga, aquí verás tus clases, tareas y pizarras." />;
 }
 
 function SinAcceso({ texto, onSalir }: { texto: string; onSalir: () => void }) {
@@ -114,7 +114,7 @@ function ModoLocal() {
 }
 
 export function Logotipo() {
-  return <div className="lg-marca" role="img" aria-label="ProfesELE">Profes<span>ELE</span></div>;
+  return <img className="lg-logo" src="/sitio/logo-aularys.webp" alt="Aularys" width="150" height="50" />;
 }
 
 function Marco({ children }: { children: React.ReactNode }) {
@@ -153,7 +153,7 @@ function Login() {
 
   return (
     <Marco>
-      <h1>Te damos la bienvenida a ProfesELE</h1>
+      <h1>Te damos la bienvenida a Aularys</h1>
       <form onSubmit={entrar} className="lg-form">
         <label>Correo<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Contraseña<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>

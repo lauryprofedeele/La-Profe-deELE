@@ -1,6 +1,8 @@
-# Identidad de ProfesELE, identidad de cada profesor y temas
+# Identidad de Aularys, identidad de cada profesor y temas
 
-Decisión (2026-12-08): ProfesELE es una plataforma independiente para muchos profesores.
+> Desde 2026-12-13 la plataforma se llama **Aularys** (antes ProfesELE). La clave interna del tema neutro sigue siendo `profesele` para no tocar la configuración guardada de las cuentas.
+
+Decisión (2026-12-08): Aularys es una plataforma independiente para muchos profesores.
 La marca personal **La Profe Laury** pasa a ser el espacio y el tema propios de Laury,
 no la identidad de la plataforma. No se duplica la aplicación: todo se resuelve con
 configuración y datos por cuenta.
@@ -30,12 +32,12 @@ Lo que **mezcla** la marca personal con la plataforma:
 
 | Capa | Qué incluye | Dónde vive | Quién la cambia |
 |---|---|---|---|
-| **Global ProfesELE** | logo y nombre de la plataforma, navegación, componentes, tema neutro por defecto, catálogo de temas | código del repositorio (`app/`) y, más adelante, tabla `themes` de solo lectura | solo el equipo de ProfesELE (despliegue) |
+| **Global Aularys** | logo y nombre de la plataforma, navegación, componentes, tema neutro por defecto, catálogo de temas | código del repositorio (`app/`) y, más adelante, tabla `themes` de solo lectura | solo el equipo de Aularys (despliegue) |
 | **Tema** | paleta, tipografía, fondos, ilustraciones, estilo de banners | catálogo global; cada tema es datos (colores + imágenes), no una copia de la app | se elige; no se edita el tema global |
 | **Identidad del profesor** | nombre, nombre público, foto, logo personal, banner de bienvenida, portada, color de acento, presentación, tema elegido | su `cfg` (y más adelante `teacher_branding`) + sus imágenes en Storage `archivos/<teacher_id>/marca/` | cada profesor, solo lo suyo (RLS) |
 
 Reglas:
-- Resolución en pantalla: **valor del profesor → valor del tema elegido → valor neutro de ProfesELE**.
+- Resolución en pantalla: **valor del profesor → valor del tema elegido → valor neutro de Aularys**.
 - Un profesor nuevo empieza con el tema neutro `profesele`, sin logo personal y con su nombre vacío
   (se le pide al entrar).
 - El tema **La Profe Laury** (morado, estética galáctica, gato astronauta, banners) se conserva como
@@ -47,13 +49,13 @@ Reglas:
 ## 3. Qué hacer ahora y qué después
 
 **Ahora (pequeño, sin cambiar funcionalidades):**
-1. Contenedor React: pantallas de acceso y carga con la marca neutra de ProfesELE
+1. Contenedor React: pantallas de acceso y carga con la marca neutra de Aularys
    (logo provisional de texto hasta tener el definitivo).
 2. Cuentas nuevas: además del estado limpio actual, crear un `cfg` neutro
    (`name: ''`, `pub: ''`, tema neutro, sin foto) para que no hereden los valores de Laury.
 3. Parches de compilación (`app/scripts/preparar-legacy.mjs`, como los actuales; `legacy/` sigue
    intacto): cambiar el logo fijo y los textos «La Profe Laury» por el logo/nombre público del
-   profesor (`cfg`), con ProfesELE como respaldo; ocultar la lista de usuarios de demostración.
+   profesor (`cfg`), con Aularys como respaldo; ocultar la lista de usuarios de demostración.
    En la cuenta de Laury se verá exactamente lo mismo que hoy, porque su `cfg` ya tiene sus datos.
 4. Añadir un tema neutro `profesele` al selector y dejar `laury` disponible solo si la cuenta
    ya lo usa.
@@ -64,15 +66,15 @@ Reglas:
 - Subida de foto, logo, banner y portada a Storage en vez de base64 dentro de `cfg`.
 - Editor de identidad personal con vista previa y selector de temas con plantillas.
 - Mover las imágenes personales de Laury de `legacy/assets/` a su Storage privado.
-- Logo definitivo de ProfesELE, favicon y dominio propio.
+- Logo definitivo de Aularys, favicon y dominio propio.
 - Rol de administración de la plataforma (para gestionar temas globales).
 
 ## 4. Hecho el 2026-12-08 (Etapa A)
 
-- Pantallas de acceso y carga con el logotipo de texto **ProfesELE** y colores neutros (`app/src/styles.css`).
+- Pantallas de acceso y carga con el logo de **Aularys** y colores neutros (`app/src/styles.css`).
 - `cfg.marca = "laury"` en la cuenta de Laury: con esa marca la app original se ve exactamente igual que antes
   (comprobado comparando imágenes, textos y capturas antes y después).
-- Cualquier otra cuenta (`app/src/legacy/identidad.ts`): logotipo ProfesELE en lugar del de Laury, sin gato,
+- Cualquier otra cuenta (`app/src/legacy/identidad.ts`): logotipo Aularys en lugar del de Laury, sin gato,
   banners ni ilustraciones personales, su nombre público en lugar de «La Profe Laury» e inicial propia.
 - Valores por defecto neutros (`app/scripts/preparar-legacy.mjs`): sin nombre, tema `profesele` y zona horaria
   detectada del navegador (se añade a la lista si no estaba).
@@ -87,7 +89,7 @@ Limitaciones conocidas:
 - El banner «Hola, Laury» apunta a una imagen de Claude Design que ya no carga (también antes del cambio).
 
 ## 5. Pendiente de decidir por Laury
-- Logo definitivo de ProfesELE (hasta entonces, logotipo de texto).
+- Logo definitivo de Aularys (hoy: `public/sitio/logo-aularys.webp`).
 - Si el tema La Profe Laury queda solo para su cuenta o se ofrece una versión sin elementos personales.
 
 ## 6. Entorno de pruebas (2026-12-08)
@@ -98,5 +100,5 @@ Limitaciones conocidas:
   (ignorado por git). La configuración del cliente de pruebas está en `app/.env.pruebas.local` (ignorado).
 - Para verlo: `npm --prefix app run dev -- --mode pruebas` (o la configuración «profesele-pruebas» de
   `.claude/launch.json`) y abrir http://localhost:5173. Nunca se publica.
-- Resultado: identidad neutra (logotipo ProfesELE, sin imágenes ni nombre de Laury, tema `profesele`,
+- Resultado: identidad neutra (logotipo Aularys, sin imágenes ni nombre de Laury, tema `profesele`,
   sin `marca`), 36 secciones propias, 0 estudiantes; RLS rechaza escribir en otra cuenta (403).

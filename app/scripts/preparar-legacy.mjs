@@ -39,11 +39,11 @@ const PARCHES = [
   [`datef:'DMY',theme:'laury',photo:`, `datef:'DMY',theme:'profesele',photo:`],
   // Tema y zona horaria iniciales de la cuenta (o detectados), antes de cargar sus datos.
   ['};this.hist={};this.setCv=', `};try{Object.assign(this.CFG0,${B}.cfgBase())}catch(e){};this.hist={};this.setCv=`],
-  // Temas nuevos: ProfesELE (neutro, por defecto) y Lavanda (inspirado en Morado Laury, sin elementos personales).
-  ['lookP(C){', `lookP(C){const T=({profesele:{pr:'#2a6f7f',prd:'#1f5561',ink:'#163a42',ac:'#e08a3c',bg:'#f3f7f8',sb1:'#e4eff1',sb2:'#f6efe6'},lavanda:{pr:'#7d5bb5',prd:'#634496',ink:'#3b2a5c',ac:'#e38fb4',bg:'#fbf7f1',sb1:'#efe7fb',sb2:'#fde8f0'}})[C.theme];if(T)return{...T,ac:C.accent||T.ac};return this._lookP0(C)}\n_lookP0(C){`],
+  // Temas nuevos: Aularys (neutro, por defecto; clave interna «profesele») y Lavanda (inspirado en Morado Laury, sin elementos personales).
+  ['lookP(C){', `lookP(C){const T=({profesele:{pr:'#5b1f8e',prd:'#43106b',ink:'#3b0f5f',ac:'#ef72c6',bg:'#f8f4fd',sb1:'#efe6fb',sb2:'#fcecf6'},lavanda:{pr:'#7d5bb5',prd:'#634496',ink:'#3b2a5c',ac:'#e38fb4',bg:'#fbf7f1',sb1:'#efe7fb',sb2:'#fde8f0'}})[C.theme];if(T)return{...T,ac:C.accent||T.ac};return this._lookP0(C)}\n_lookP0(C){`],
   // Selectores de tema: «Morado Laury» solo aparece en la cuenta de Laury (cfg.marca).
-  [`theme:swc('theme',[['laury','Morado Laury','#6d2f9b'],`, `theme:swc('theme',[...((this.state.cfg||{}).marca==='laury'?[['laury','Morado Laury','#6d2f9b']]:[]),['profesele','ProfesELE','#2a6f7f'],['lavanda','Lavanda','#7d5bb5'],`],
-  [`themes:[['laury','Morado Laury'],`, `themes:[...((this.state.cfg||{}).marca==='laury'?[['laury','Morado Laury']]:[]),['profesele','ProfesELE'],['lavanda','Lavanda'],`],
+  [`theme:swc('theme',[['laury','Morado Laury','#6d2f9b'],`, `theme:swc('theme',[...((this.state.cfg||{}).marca==='laury'?[['laury','Morado Laury','#6d2f9b']]:[]),['profesele','Aularys','#5b1f8e'],['lavanda','Lavanda','#7d5bb5'],`],
+  [`themes:[['laury','Morado Laury'],`, `themes:[...((this.state.cfg||{}).marca==='laury'?[['laury','Morado Laury']]:[]),['profesele','Aularys'],['lavanda','Lavanda'],`],
   // Zona horaria: si la de la cuenta no está en la lista, se añade como opción.
   [`tz:opt('tz',[`, `tz:opt('tz',(L=>D.tz&&!L.some(x=>x[0]===D.tz)?[[D.tz,D.tz]].concat(L):L)([`],
   [`]),tzV:D.tz`, `])),tzV:D.tz`],
@@ -66,7 +66,7 @@ const PARCHES = [
   // Nombre de cada diapositiva: ya se podía cambiar pulsando el título; se añade un lápiz visible.
   [`hCls:canRen?'ren':'',hTip:canRen?'Clic para cambiar el nombre de la hoja':''`, `canRen,hCls:canRen?'ren':'',hTip:canRen?(xs?'Clic para cambiar el nombre de la hoja':'Clic para cambiar el nombre de la diapositiva'):''`],
   [`onClick="{{scr.nu.bk.sx.start}}">Script · {{scr.nu.bk.sx.title}}</h2>`, `onClick="{{scr.nu.bk.sx.start}}">Script · {{scr.nu.bk.sx.title}}</h2><sc-if value="{{scr.nu.bk.sx.canRen}}"><button type="button" class="vb-ic" title="Cambiar el nombre" aria-label="Cambiar el nombre" onClick="{{scr.nu.bk.sx.start}}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></button></sc-if>`],
-  [String.raw`const txt='La Profe Laury — Teacher Hub\nUsuario: '`, String.raw`const txt=((this.state.cfg||{}).marca==='laury'?'La Profe Laury — Teacher Hub':'ProfesELE')+'\nUsuario: '`],
+  [String.raw`const txt='La Profe Laury — Teacher Hub\nUsuario: '`, String.raw`const txt=((this.state.cfg||{}).marca==='laury'?'La Profe Laury — Teacher Hub':'Aularys')+'\nUsuario: '`],
   // Identificadores nuevos (clases c…, estudiantes s…, eventos e…): el contador volvía a 100 en cada carga,
   // así que una clase nueva podía recibir el id de otra existente y quedarse con su PDF y sus scripts.
   [`slInsert(cid,at){`, `nid(p){const S=this.state||{},has=new Set([].concat(S.classes||[],S.students||[],S.events||[]).map(x=>x&&x.id));let i=this.n;while(has.has(p+i))i++;this.n=i+1;return p+i}\nslInsert(cid,at){`],
@@ -101,4 +101,4 @@ console.log(`legacy preparado: ${PARCHES.length + PARCHES_TACTIL.length + PARCHE
 // Versión publicada (para comprobar qué despliegue sirve cada dirección). Sin datos personales.
 const commit = process.env.WORKERS_CI_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || 'local';
 const entorno = process.env.WORKERS_CI ? 'cloudflare' : process.env.VERCEL ? 'vercel' : 'local';
-fs.writeFileSync(path.join(raiz, 'app', 'public', 'version.json'), JSON.stringify({ app: 'ProfesELE', commit: commit.slice(0, 7), entorno, compilado: new Date().toISOString() }));
+fs.writeFileSync(path.join(raiz, 'app', 'public', 'version.json'), JSON.stringify({ app: 'Aularys', commit: commit.slice(0, 7), entorno, compilado: new Date().toISOString() }));

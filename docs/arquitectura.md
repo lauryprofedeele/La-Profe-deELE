@@ -1,4 +1,6 @@
-# Arquitectura de ProfesELE (React + Supabase + Cloudflare Workers)
+# Arquitectura de Aularys (React + Supabase + Cloudflare Workers)
+
+> Desde 2026-12-13 la plataforma se llama **Aularys** (antes ProfesELE). La clave interna del tema neutro sigue siendo `profesele` para no tocar la configuración guardada de las cuentas.
 
 ## Principios
 - **Cero pérdida.** Todo el estado original se conserva tal cual (jsonb por sección), todos los binarios byte a byte en Storage y una copia exacta del respaldo en un bucket privado.
@@ -49,7 +51,7 @@ Etapa A: todas van a `app_sections` (una fila cada una). Etapa B (tabla destino 
 
 ## Preparación SaaS multiprofesor (2026-12-08)
 
-Producto: **ProfesELE** (marca personal: La Profe Laury).
+Producto: **Aularys** (marca personal: La Profe Laury).
 
 Ya preparado:
 - Todas las tablas y el Storage están aislados por `teacher_id` con RLS (`private.is_teacher_of`).

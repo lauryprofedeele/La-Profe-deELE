@@ -1,6 +1,6 @@
 // Identidad visual por cuenta.
 // - La cuenta con `cfg.marca === 'laury'` ve la app original tal cual (salvo lo que ella misma personalice).
-// - Cualquier otra cuenta parte de la identidad neutra de ProfesELE: sin el logo, el gato astronauta,
+// - Cualquier otra cuenta parte de la identidad neutra de Aularys: sin el logo, el gato astronauta,
 //   los banners ni las ilustraciones personales de La Profe Laury, y con su propio nombre público.
 // - Cada cuenta puede reemplazar, ajustar u ocultar cada imagen y cambiar su nombre de marca
 //   (sección `identidad` en la nube, solo suya). Los lápices aparecen en el modo «Personalizar».
@@ -16,7 +16,7 @@ export type Ranura =
 /** Imágenes personales de La Profe Laury dentro de legacy/assets (por fragmento del nombre). */
 const PERSONALES = ['efe73419', 'dfd31e02', '8eeaf0fe', '4812b0ea', '7b368d87', 'f49ba286', 'b9a1f859', 'a205e88c', 'cf379f68', 'bad37b7e', '/_blob/'];
 const LOGO = '527617ff';
-export const LOGO_NEUTRO = '/brand/profesele.svg';
+export const LOGO_NEUTRO = '/brand/aularys.webp';
 const MARCA_PERSONAL = 'La Profe Laury';
 
 const ETIQUETAS: Record<string, string> = {

@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ProfesELE · La Profe Laury</title>
-    <meta name="description" content="ProfesELE: plataforma para profesores de español como lengua extranjera. Por La Profe Laury." />
-    <meta name="application-name" content="ProfesELE" />
-    <meta property="og:title" content="ProfesELE" />
-    <meta property="og:site_name" content="ProfesELE" />
+    <title>Aularys</title>
+    <meta name="description" content="Aularys: plataforma todo en uno para profesores y tutores independientes." />
+    <meta name="application-name" content="Aularys" />
+    <meta property="og:title" content="Aularys" />
+    <meta property="og:site_name" content="Aularys" />
     <meta name="robots" content="noindex" />
     <!-- Sitio público (/, /planes, /sobre-nosotros) frente a la aplicación privada. En las rutas privadas:
          noindex desde el primer momento y el HTML del sitio público (prerenderizado) nunca se muestra. -->
@@ -17,7 +17,7 @@
         var publica = /^\/(index|planes|sobre-nosotros)?(\.html)?$/.test(p);
         if (publica && !/(access_token|refresh_token|type=recovery|error_description)/.test(location.hash) && !/[?&](code|token_hash|error_description)=/.test(location.search)) return;
         document.documentElement.className += ' ay-app';
-        document.title = 'ProfesELE · La Profe Laury';
+        document.title = 'Aularys';
         var r = document.querySelector('meta[name="robots"]');
         if (!r) { r = document.createElement('meta'); r.name = 'robots'; document.head.appendChild(r); }
         r.content = 'noindex';

@@ -14,7 +14,7 @@ import path from 'node:path';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(raiz, 'dist');
-const BASE = (process.env.VITE_SITE_URL || 'https://profes.deele.workers.dev').replace(/\/+$/, '');
+const BASE = (process.env.VITE_SITE_URL || 'https://aularys.deele.workers.dev').replace(/\/+$/, '');
 const PAGINAS = [['inicio', 'index.html', '/'], ['planes', 'planes.html', '/planes'], ['sobre-nosotros', 'sobre-nosotros.html', '/sobre-nosotros']];
 
 const vite = await createServer({ root: raiz, logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom' });

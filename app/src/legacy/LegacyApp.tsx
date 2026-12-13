@@ -56,7 +56,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   }, [nube, onSalir]);
 
   if (fallo) return <div className="lg-wrap"><div className="lg-card"><h1>No se pudieron cargar tus datos</h1><p className="err">{fallo}</p><button className="btn" onClick={() => location.reload()}>Reintentar</button></div></div>;
-  if (!listo) return <div className="lg-wrap"><div className="lg-card"><Logotipo /><p>Cargando ProfesELE…</p></div></div>;
+  if (!listo) return <div className="lg-wrap"><div className="lg-card"><Logotipo /><p>Cargando Aularys…</p></div></div>;
 
   // En celular la app muestra una barra de navegación fija abajo: «Guardado» y el lápiz se colocan
   // justo encima de ella (variable --pie) para no tapar sus botones. En computador no hay barra: --pie = 0.
@@ -76,7 +76,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const alternar = () => { const si = !editando; setEditando(si); control.current?.editar(si); };
   return (
     <>
-      <iframe className="legacy" src="/legacy/Main.dc.html" title="ProfesELE"
+      <iframe className="legacy" src="/legacy/Main.dc.html" title="Aularys"
         onLoad={(e) => {
           const d = e.currentTarget.contentDocument; if (!d) return;
           control.current?.detener();

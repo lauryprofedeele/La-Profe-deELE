@@ -1,5 +1,5 @@
 /**
- * Rutas de ProfesELE ↔ estado de navegación de la app original (view, sid, cid, si…).
+ * Rutas de Aularys ↔ estado de navegación de la app original (view, sid, cid, si…).
  *   /<profe>/inicio · estudiantes[/nuevo|/<sid>[/ruta|/panel[/<pestaña>]]] · clases[/<cid>[/diapositiva/<n>|/visor]|/nivel/<nivel>]
  *   /<profe>/scripts[/<cid>/diapositiva/<n>|/<cid>/vista-previa/<n>] · aula[/<sid>[/<pestaña>|/pizarra/<cid>/<n>]]
  *   /<profe>/calendario · ajustes[/<sección>]
