@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase, volviendoDeRecuperacion } from './lib/supabase';
+import { supabase, supabaseUrl, supabaseAnon, volviendoDeRecuperacion } from './lib/supabase';
+import { gestorContrasenaNube } from './acceso/contrasena';
 import Login, { NuevaContrasena } from './acceso/Login';
 import PantallaAcceso from './acceso/PantallaAcceso';
 import { BUCKET, ContextoApariencia, cargarApariencia, useApariencia, type Apariencia } from './acceso/apariencia';
@@ -174,6 +175,7 @@ function ConNube({ session }: { session: Session }) {
       usuarioDisponible: async (u) => { const r = await supabase!.rpc('usuario_disponible', { u }); if (r.error) throw r.error; return !!r.data; },
       cambiarUsuario: async (u) => { const r = await supabase!.rpc('cambiar_usuario', { u }); if (r.error) throw r.error; return r.data as string; },
       apariencia: gestorAparienciaNube(session.user.id, !!perfil.marcaPropia),
+      contrasena: gestorContrasenaNube(supabase!, supabaseUrl!, supabaseAnon!),
       estudiantes: gestorEstudiantesNube(),
     };
   }, [perfil, session.user.id, abrirVista]);

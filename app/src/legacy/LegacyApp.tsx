@@ -9,6 +9,8 @@ import { crearSincronizador } from '../rutas/sincronizar';
 import EditorRuta from '../rutas/EditorRuta';
 import EditorUsuario from '../acceso/EditorUsuario';
 import EditorAcceso, { type GestorApariencia } from '../acceso/EditorAcceso';
+import EditorContrasena from '../acceso/EditorContrasena';
+import type { GestorContrasena } from '../acceso/contrasena';
 import { urlAbsoluta } from '../config/sitio';
 import { construirRuta, type Area } from '../rutas/rutas';
 import type { GestorEstudiantes } from '../acceso/estudiantes';
@@ -19,6 +21,8 @@ export interface Espacio {
   slug: string; area: Area; disponible?: (s: string) => Promise<boolean>; cambiarSlug?: (s: string) => Promise<string>;
   /** Nombre de usuario de inicio de sesión (distinto del identificador de URL). */
   usuario?: string | null; usuarioDisponible?: (u: string) => Promise<boolean>; cambiarUsuario?: (u: string) => Promise<string>;
+  /** Cambio de contraseña del profesor de la sesión (Supabase Auth). */
+  contrasena?: GestorContrasena;
   /** Pantalla de inicio de sesión personalizada (solo el profesor de la sesión). */
   apariencia?: GestorApariencia;
   /** Cuentas de los estudiantes (solo el panel de la profesora). */
@@ -51,6 +55,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const [usuario, setUsuario] = useState(espacio.usuario || '');
   const [editUsuario, setEditUsuario] = useState(false);
   const [editPantalla, setEditPantalla] = useState(false);
+  const [editPw, setEditPw] = useState(false);
   const usuarioRef = useRef(usuario); usuarioRef.current = usuario;
   const slugRef = useRef(slug); slugRef.current = slug;
   const legado = useRef<{ setState(x: object): void } | null>(null);
@@ -85,6 +90,8 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
       usuario: () => usuarioRef.current || 'Sin configurar (por ahora entras con tu correo)',
       editarUsuario: () => { if (espacio.cambiarUsuario) setEditUsuario(true); },
       editarPantalla: () => { if (espacio.apariencia) setEditPantalla(true); },
+      puedeContrasena: () => !!espacio.contrasena,
+      cambiarContrasena: () => { if (espacio.contrasena) setEditPw(true); },
       /** Dirección para iniciar sesión que se entrega a los estudiantes (con la pantalla de esta profesora). */
       entrar: () => urlAbsoluta(construirRuta(slugRef.current, ['entrar'])),
       // Ficha › Acceso: antes de cada operación se guardan los cambios pendientes (p. ej. el estudiante recién creado).
@@ -93,7 +100,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
     const ws = window as unknown as { thSoloLectura?: boolean };
     ws.thSoloLectura = !!espacio.soloLectura;
     return () => { sync.detener(); delete w.thRuta; delete wa.thAcceso; delete ws.thSoloLectura; };
-  }, [espacio.area, espacio.cambiarSlug, espacio.cambiarUsuario, espacio.apariencia, espacio.estudiantes, espacio.soloLectura]);
+  }, [espacio.area, espacio.cambiarSlug, espacio.cambiarUsuario, espacio.contrasena, espacio.apariencia, espacio.estudiantes, espacio.soloLectura]);
 
   useEffect(() => {
     let vivo = true;
@@ -138,6 +145,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
           const d = e.currentTarget.contentDocument; if (!d) return;
           control.current?.detener();
           control.current = vigilarIdentidad(d, {
+            usuario: () => (espacio.soloLectura || vista ? '' : usuarioRef.current),
             cfg: () => puente.current?.cfg(), identidad: () => puente.current?.identidad() || {}, onEditar: setRanura,
             editable: vista ? (r) => r.tipo === 'img' && esRanuraPanel(r.clave) : undefined,
           });
@@ -208,6 +216,9 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
             legado.current?.setState({ tick: Date.now() });
             return nuevo;
           }} />
+      )}
+      {editPw && espacio.contrasena && (
+        <EditorContrasena gestor={espacio.contrasena} usuario={usuario || null} onCerrar={() => setEditPw(false)} />
       )}
       {editPantalla && espacio.apariencia && (
         <EditorAcceso gestor={espacio.apariencia} logoPredeterminado={<Logotipo />}

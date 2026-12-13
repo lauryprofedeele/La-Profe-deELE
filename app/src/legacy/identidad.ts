@@ -52,6 +52,8 @@ const esPersonal = (clave: string, orig: string) => PERSONALES.some((p) => orig.
 export const etiquetaDe = (clave: string) => ETIQUETAS[clave] || (clave.startsWith('blob-') ? 'Banner de sección' : 'Imagen');
 
 type Opciones = {
+  /** Nombre de usuario de la cuenta: es el nombre que muestra la barra de sesión del panel ('' = marca). */
+  usuario?: () => string;
   cfg: () => CfgVisual | undefined; identidad: () => Identidad; onEditar: (r: Ranura) => void;
   /** Qué se puede editar (p. ej. en la vista de estudiante: solo el logo y los banners). */
   editable?: (r: Ranura) => boolean;
@@ -111,7 +113,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
     }
 
     // Avatar de la barra de sesión: la plantilla original tiene una «L» fija.
-    const ini = ((c?.name || c?.pub || '').trim()[0] || 'P').toUpperCase(), av = imgs.avatar;
+    const ini = ((op.usuario?.() || c?.name || c?.pub || '').trim()[0] || 'P').toUpperCase(), av = imgs.avatar;
     for (const el of doc.querySelectorAll<HTMLElement>('.ses-t .av')) {
       el.dataset.peClave = 'avatar';
       if (!el.dataset.peIni) el.dataset.peIni = el.textContent || '';
@@ -127,15 +129,17 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
 
     // Nombre de marca en los textos («La Profe Laury» → nombre propio).
     if (doc.body) {
-      const nombre = marca(), recorrer = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+      const nombre = marca(), usu = op.usuario?.() || '', recorrer = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
       for (let n = recorrer.nextNode() as Text | null; n; n = recorrer.nextNode() as Text | null) {
         let r = textosOrig.get(n);
         if (r && n.nodeValue !== r.puesto) { r = undefined; textosOrig.delete(n); }
         if (!r) { if (!n.nodeValue?.includes(MARCA_PERSONAL)) continue; r = { orig: n.nodeValue, puesto: n.nodeValue }; textosOrig.set(n, r); }
-        const v = r.orig.split(MARCA_PERSONAL).join(nombre);
+        // Barra de sesión: el perfil se identifica con el nombre de usuario (no es un texto de marca editable).
+        const sesion = !!usu && !!n.parentElement?.closest('.ses-t');
+        const v = sesion ? usu : r.orig.split(MARCA_PERSONAL).join(nombre);
         if (n.nodeValue !== v) n.nodeValue = v;
         r.puesto = v;
-        n.parentElement?.setAttribute('data-pe-texto', 'nombre');
+        if (sesion) n.parentElement?.removeAttribute('data-pe-texto'); else n.parentElement?.setAttribute('data-pe-texto', 'nombre');
       }
     }
     if (editando) colocarLapices();
