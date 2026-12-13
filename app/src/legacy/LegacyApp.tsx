@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { iniciarPuente, type EstadoSync } from './bridge';
 import { vigilarIdentidad, type Identidad, type Ranura } from './identidad';
+import Lapiz from './Lapiz';
 import Editor from './Editor';
 import { Logotipo } from '../App';
 import type { Nube } from './store';
@@ -53,6 +54,17 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const usuarioRef = useRef(usuario); usuarioRef.current = usuario;
   const slugRef = useRef(slug); slugRef.current = slug;
   const legado = useRef<{ setState(x: object): void } | null>(null);
+  // Controles flotantes abiertos con un toque (pantallas táctiles). Se cierran al tocar fuera (también dentro del iframe).
+  const [abiertos, setAbiertos] = useState(false);
+  const zona = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!abiertos) return;
+    const fuera = (e: Event) => { if (!zona.current?.contains(e.target as Node)) setAbiertos(false); };
+    const cerrar = () => setAbiertos(false);
+    document.addEventListener('pointerdown', fuera, true);
+    window.addEventListener('blur', cerrar);
+    return () => { document.removeEventListener('pointerdown', fuera, true); window.removeEventListener('blur', cerrar); };
+  }, [abiertos]);
 
   // Rutas: la app original avisa de sus cambios de sección (window.thRuta) y la dirección se mantiene al día.
   useEffect(() => {
@@ -114,7 +126,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
     medir();
     pie.current = window.setInterval(medir, 400);
   };
-  const alternar = () => { const si = !editando; setEditando(si); control.current?.editar(si); };
+  const alternar = () => { const si = !editando; setEditando(si); setAbiertos(false); control.current?.editar(si); };
   const vista = espacio.vistaPrevia;
   const puedePersonalizar = vista ? !!vista.panel : !espacio.soloLectura;
   // Antes de pasar a la vista de estudiante se guarda todo lo pendiente del panel de la profesora.
@@ -132,28 +144,36 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
           if (editando) control.current.editar(true);
           vigilarPie(e.currentTarget);
         }} />
-      {puedePersonalizar && <button type="button" className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
-        title={editando ? 'Terminar de personalizar' : vista ? 'Personalizar el panel de tus estudiantes' : 'Personalizar'}
-        aria-label={editando ? 'Terminar de personalizar' : vista ? 'Personalizar el panel de tus estudiantes' : 'Personalizar'} aria-pressed={editando}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          {editando
-            ? <path d="M5 12.5l4.5 4.5L19 7.5" />
-            : <><path d="M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20z" /><path d="M13.8 7l3.2 3.2" /></>}
-        </svg>
-      </button>}
-      {editando && !ranura && <div className="pe-aviso">{vista ? 'Pulsa un lápiz ✏️ para cambiar el logo o un banner de tus estudiantes' : 'Pulsa un lápiz ✏️ para cambiar esa imagen o texto'}</div>}
-      {espacio.onVistaEstudiante && (
-        <button type="button" className="pe-vista" onClick={abrirVista} title="Ver tu aula como la ve un estudiante (estudiante de demostración)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-          <span>Vista de estudiante</span>
-        </button>
+      {(puedePersonalizar || espacio.onVistaEstudiante) && (
+        // Controles flotantes (abajo a la derecha): ocultos hasta pasar el cursor por la zona; en pantallas táctiles,
+        // un toque en el asa los muestra y se vuelven a ocultar al tocar fuera. Mientras se personaliza quedan visibles.
+        <div ref={zona} className={`pe-flotantes ${abiertos ? 'pe-abiertos' : ''} ${editando ? 'pe-fijos' : ''}`}>
+          <button type="button" className="pe-asa" onClick={() => setAbiertos((a) => !a)} aria-expanded={abiertos || editando}
+            title={abiertos ? 'Ocultar controles' : 'Mostrar controles de personalización'} aria-label={abiertos ? 'Ocultar controles' : 'Mostrar controles de personalización'}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
+          </button>
+          <div className="pe-ctrl">
+          {espacio.onVistaEstudiante && (
+            <button type="button" className="pe-vista" onClick={() => { setAbiertos(false); abrirVista(); }}
+              title="Vista de estudiante: previsualiza tu aula como la ven tus estudiantes" aria-label="Vista de estudiante: previsualizar el panel del estudiante">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>
+            </button>
+          )}
+          {puedePersonalizar && <button type="button" className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
+            title={editando ? 'Terminar de personalizar' : vista ? 'Personalizar el panel de tus estudiantes' : 'Personalizar'}
+            aria-label={editando ? 'Terminar de personalizar' : vista ? 'Personalizar el panel de tus estudiantes' : 'Personalizar'} aria-pressed={editando}>
+            {editando ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : <Lapiz />}
+          </button>}
+          </div>
+        </div>
       )}
+      {editando && !ranura && <div className="pe-aviso">Pulsa un lápiz <Lapiz /> para cambiar {vista ? 'el logo o un banner de tus estudiantes' : 'esa imagen o texto'}</div>}
       {vista && (
         <div className="pe-previa-barra" role="status">
           <strong>👁️ Vista de estudiante</strong>
           <span>Así ven tu aula tus estudiantes · datos de demostración: nada de lo que hagas aquí se guarda ni afecta a estudiantes reales.</span>
           {vista.plan === 'pro_plus'
-            ? <span>{vista.diasPrueba ? `Prueba gratuita de Pro Plus: ${vista.diasPrueba === 1 ? 'queda 1 día' : `quedan ${vista.diasPrueba} días`}. ` : ''}Usa el lápiz ✏️ para cambiar el logo y los banners que ven tus estudiantes.</span>
+            ? <span>{vista.diasPrueba ? `Prueba gratuita de Pro Plus: ${vista.diasPrueba === 1 ? 'queda 1 día' : `quedan ${vista.diasPrueba} días`}. ` : ''}Usa el lápiz <Lapiz /> para cambiar el logo y los banners que ven tus estudiantes.</span>
             : <span>Cambiar el logo y los banners del panel de tus estudiantes es exclusivo de <b>Pro Plus</b>.</span>}
           <button type="button" className="btn" onClick={vista.onVolver}>Volver a mi panel</button>
         </div>

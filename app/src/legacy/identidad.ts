@@ -16,6 +16,8 @@ export type Ranura =
 /** Imágenes personales de La Profe Laury dentro de legacy/assets (por fragmento del nombre). */
 const PERSONALES = ['efe73419', 'dfd31e02', '8eeaf0fe', '4812b0ea', '7b368d87', 'f49ba286', 'b9a1f859', 'a205e88c', 'cf379f68', 'bad37b7e', '/_blob/'];
 export const LOGO = '527617ff';
+/** Lápiz minimalista (Lucide «pencil») para todos los controles de personalización. */
+export const LAPIZ_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
 export const LOGO_NEUTRO = '/brand/aularys.webp';
 const MARCA_PERSONAL = 'La Profe Laury';
 
@@ -31,8 +33,10 @@ const CSS_EDITOR = `.pe-oculta{display:none!important}
 html.pe-editando .pe-oculta{display:revert!important;opacity:.35;outline:2px dashed #5b1f8e}
 html.pe-editando .pe-oculta.pe-fija{display:none!important}
 #pe-lapices{position:fixed;inset:0;pointer-events:none;z-index:2147483647}
-#pe-lapices button{position:fixed;pointer-events:auto;width:28px;height:28px;border-radius:50%;border:2px solid #5b1f8e;background:#fff;color:#5b1f8e;font-size:14px;line-height:1;cursor:pointer;box-shadow:0 2px 8px #0003;padding:0;display:flex;align-items:center;justify-content:center}
-#pe-lapices button:hover{background:#5b1f8e;color:#fff}`;
+#pe-lapices button{position:fixed;pointer-events:auto;width:26px;height:26px;border-radius:50%;border:1.5px solid #8a3fc4;background:#fffffff0;color:#6a2ea6;cursor:pointer;box-shadow:0 1px 6px #3b0f5f2e;padding:0;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s,transform .15s}
+#pe-lapices button svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#pe-lapices button:hover{background:#6a2ea6;color:#fff;transform:scale(1.08)}
+#pe-lapices button:focus-visible{outline:2px solid #8a3fc4;outline-offset:2px}`;
 
 export const esCuentaLaury = (c: CfgVisual | undefined) => c?.marca === 'laury';
 
@@ -158,7 +162,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       const pos = `${Math.round(b.left)},${Math.round(b.top)}`;
       if (vistos.has(pos)) continue; vistos.add(pos);
       let btn = capa.children[i] as HTMLButtonElement | undefined;
-      if (!btn) { btn = doc.createElement('button'); btn.type = 'button'; btn.textContent = '✏️'; capa.appendChild(btn); }
+      if (!btn) { btn = doc.createElement('button'); btn.type = 'button'; btn.innerHTML = LAPIZ_SVG; capa.appendChild(btn); }
       btn.style.left = Math.min(vw - 32, Math.max(2, b.right - 30)) + 'px';
       btn.style.top = Math.max(2, b.top + 2) + 'px';
       btn.title = 'Editar: ' + r.etiqueta;

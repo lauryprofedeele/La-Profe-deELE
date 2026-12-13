@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PantallaAcceso from './PantallaAcceso';
 import { PREDETERMINADOS, paleta, prepararImagenAcceso, type Apariencia, type Colores } from './apariencia';
+import Lapiz from '../legacy/Lapiz';
 
 /** Operaciones de la cuenta de la sesión (las valida Supabase: solo su carpeta y solo profesores). */
 export interface GestorApariencia {
@@ -110,7 +111,7 @@ export default function EditorAcceso({ gestor, logoPredeterminado, onCerrar }: {
       </button>
       {panel && (
         <div className="pe-ventana ea-panel">
-          <h2>✏️ Pantalla de inicio de sesión</h2>
+          <h2><Lapiz /> Pantalla de inicio de sesión</h2>
           {filaImagen('logo', logo, setLogo, 'original:logo')}
           {filaImagen('ilustracion', ilus, setIlus, 'original:ilustracion')}
           <p className="pe-nota">PNG, JPG o WebP. Se reducen y se guardan como WebP (máx. 2 MB).</p>

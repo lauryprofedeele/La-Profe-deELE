@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { prepararImagen, type AjusteImg, type Identidad, type Ranura } from './identidad';
+import Lapiz from './Lapiz';
 
 type Props = { ranura: Ranura; identidad: Identidad; onGuardar: (nueva: Identidad) => Promise<void>; onCerrar: () => void };
 
@@ -34,7 +35,7 @@ export default function Editor({ ranura, identidad, onGuardar, onCerrar }: Props
   return (
     <div className="pe-fondo" onClick={(e) => e.target === e.currentTarget && !ocupado && onCerrar()}>
       <div className="pe-ventana" role="dialog" aria-modal="true" aria-label={'Editar ' + ranura.etiqueta}>
-        <h2>✏️ {ranura.etiqueta}</h2>
+        <h2><Lapiz /> {ranura.etiqueta}</h2>
         {ranura.tipo === 'texto' ? (
           <>
             <label className="pe-campo">Texto que verá tu alumnado
