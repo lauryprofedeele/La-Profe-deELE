@@ -11,6 +11,7 @@ import EditorUsuario from '../acceso/EditorUsuario';
 import EditorAcceso, { type GestorApariencia } from '../acceso/EditorAcceso';
 import EditorContrasena from '../acceso/EditorContrasena';
 import EditorCategorias, { type Categoria } from './EditorCategorias';
+import EditorCategoria, { MenuCategoria } from './EditorCategoria';
 import { copiarTexto } from '../acceso/copiar';
 import type { GestorContrasena } from '../acceso/contrasena';
 import { urlAbsoluta } from '../config/sitio';
@@ -58,7 +59,10 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const [editUsuario, setEditUsuario] = useState(false);
   const [editPantalla, setEditPantalla] = useState(false);
   const [editPw, setEditPw] = useState(false);
-  const [cats, setCats] = useState<{ lista: Categoria[]; uso: Record<string, number>; guardar: (c: Categoria[]) => void } | null>(null);
+  type MenuCat = { propios: boolean; id: string; x: number; y: number; lista: Categoria[]; uso: Record<string, number>; guardar: (c: Categoria[]) => void };
+  const [menuCat, setMenuCat] = useState<MenuCat | null>(null);
+  const [editCat, setEditCat] = useState<MenuCat | null>(null);
+  const [cats, setCats] = useState<{ lista: Categoria[]; uso: Record<string, number>; propios: boolean; guardar: (c: Categoria[]) => void } | null>(null);
   const usuarioRef = useRef(usuario); usuarioRef.current = usuario;
   const slugRef = useRef(slug); slugRef.current = slug;
   const legado = useRef<{ setState(x: object): void } | null>(null);
@@ -103,7 +107,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
     };
     // Clases › «Organizar categorías» (parche-categorias.mjs): solo en el panel propio de la profesora.
     const wc = window as unknown as { thCategorias?: object };
-    if (!espacio.soloLectura && !espacio.vistaPrevia) wc.thCategorias = { abrir: (lista: Categoria[], uso: Record<string, number>, guardar: (c: Categoria[]) => void) => setCats({ lista, uso, guardar }) };
+    if (!espacio.soloLectura && !espacio.vistaPrevia) wc.thCategorias = { abrir: (lista: Categoria[], uso: Record<string, number>, propios: boolean, guardar: (c: Categoria[]) => void) => setCats({ lista, uso, propios, guardar }), menu: (m: MenuCat) => setMenuCat(m) };
     else delete wc.thCategorias;
     const ws = window as unknown as { thSoloLectura?: boolean };
     ws.thSoloLectura = !!espacio.soloLectura;
@@ -225,7 +229,9 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
             return nuevo;
           }} />
       )}
-      {cats && <EditorCategorias inicial={cats.lista} uso={cats.uso} onGuardar={cats.guardar} onCerrar={() => setCats(null)} />}
+      {menuCat && <MenuCategoria {...menuCat} onGuardar={menuCat.guardar} onEditar={() => { setEditCat(menuCat); setMenuCat(null); }} onCerrar={() => setMenuCat(null)} />}
+      {editCat && <EditorCategoria lista={editCat.lista} id={editCat.id} propios={editCat.propios} onGuardar={editCat.guardar} onCerrar={() => setEditCat(null)} />}
+      {cats && <EditorCategorias inicial={cats.lista} uso={cats.uso} propios={cats.propios} onGuardar={cats.guardar} onCerrar={() => setCats(null)} />}
       {editPw && espacio.contrasena && (
         <EditorContrasena gestor={espacio.contrasena} usuario={usuario || null} onCerrar={() => setEditPw(false)} />
       )}

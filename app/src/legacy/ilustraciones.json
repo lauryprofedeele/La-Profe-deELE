@@ -1,0 +1,360 @@
+[
+ {
+  "tema": "planetas",
+  "t": "Planetas",
+  "items": [
+   {
+    "id": "planetas-lila",
+    "t": "Planeta lila"
+   },
+   {
+    "id": "planetas-rosa",
+    "t": "Planeta rosa"
+   },
+   {
+    "id": "planetas-galaxia",
+    "t": "Galaxia"
+   },
+   {
+    "id": "planetas-tierra",
+    "t": "Tierra"
+   },
+   {
+    "id": "planetas-anillo",
+    "t": "Planeta con anillo"
+   },
+   {
+    "id": "planetas-estrella",
+    "t": "Planeta estrella"
+   }
+  ]
+ },
+ {
+  "tema": "musica",
+  "t": "Música",
+  "items": [
+   {
+    "id": "musica-nota",
+    "t": "Notas musicales"
+   },
+   {
+    "id": "musica-partitura",
+    "t": "Partitura"
+   },
+   {
+    "id": "musica-piano",
+    "t": "Piano"
+   },
+   {
+    "id": "musica-guitarra",
+    "t": "Guitarra"
+   },
+   {
+    "id": "musica-microfono",
+    "t": "Micrófono"
+   },
+   {
+    "id": "musica-violin",
+    "t": "Violín"
+   },
+   {
+    "id": "musica-audifonos",
+    "t": "Audífonos"
+   }
+  ]
+ },
+ {
+  "tema": "matematicas",
+  "t": "Matemáticas",
+  "items": [
+   {
+    "id": "matematicas-numeros",
+    "t": "Números"
+   },
+   {
+    "id": "matematicas-calculadora",
+    "t": "Calculadora"
+   },
+   {
+    "id": "matematicas-regla",
+    "t": "Regla"
+   },
+   {
+    "id": "matematicas-compas",
+    "t": "Compás"
+   },
+   {
+    "id": "matematicas-figuras",
+    "t": "Figuras geométricas"
+   },
+   {
+    "id": "matematicas-abaco",
+    "t": "Ábaco"
+   },
+   {
+    "id": "matematicas-operaciones",
+    "t": "Operaciones"
+   }
+  ]
+ },
+ {
+  "tema": "idiomas",
+  "t": "Idiomas",
+  "items": [
+   {
+    "id": "idiomas-libros",
+    "t": "Libros"
+   },
+   {
+    "id": "idiomas-letras",
+    "t": "Letras"
+   },
+   {
+    "id": "idiomas-globo",
+    "t": "Mundo de idiomas"
+   },
+   {
+    "id": "idiomas-bocadillos",
+    "t": "Conversación"
+   },
+   {
+    "id": "idiomas-diccionario",
+    "t": "Diccionario"
+   },
+   {
+    "id": "idiomas-alfabeto",
+    "t": "Alfabeto"
+   },
+   {
+    "id": "idiomas-traduccion",
+    "t": "Traducción"
+   }
+  ]
+ },
+ {
+  "tema": "arte",
+  "t": "Arte y dibujo",
+  "items": [
+   {
+    "id": "arte-paleta",
+    "t": "Paleta"
+   },
+   {
+    "id": "arte-pinceles",
+    "t": "Pinceles"
+   },
+   {
+    "id": "arte-lapices",
+    "t": "Lápices de colores"
+   },
+   {
+    "id": "arte-lienzo",
+    "t": "Lienzo"
+   },
+   {
+    "id": "arte-camara",
+    "t": "Cámara"
+   },
+   {
+    "id": "arte-rueda",
+    "t": "Rueda de color"
+   }
+  ]
+ },
+ {
+  "tema": "ciencias",
+  "t": "Ciencias",
+  "items": [
+   {
+    "id": "ciencias-microscopio",
+    "t": "Microscopio"
+   },
+   {
+    "id": "ciencias-atomo",
+    "t": "Átomo"
+   },
+   {
+    "id": "ciencias-matraz",
+    "t": "Matraz"
+   },
+   {
+    "id": "ciencias-moleculas",
+    "t": "Moléculas"
+   },
+   {
+    "id": "ciencias-telescopio",
+    "t": "Telescopio"
+   },
+   {
+    "id": "ciencias-laboratorio",
+    "t": "Laboratorio"
+   },
+   {
+    "id": "ciencias-planta",
+    "t": "Biología"
+   }
+  ]
+ },
+ {
+  "tema": "lectura",
+  "t": "Lectura y escritura",
+  "items": [
+   {
+    "id": "lectura-libro",
+    "t": "Libro abierto"
+   },
+   {
+    "id": "lectura-cuaderno",
+    "t": "Cuaderno"
+   },
+   {
+    "id": "lectura-pluma",
+    "t": "Pluma"
+   },
+   {
+    "id": "lectura-pergamino",
+    "t": "Pergamino"
+   },
+   {
+    "id": "lectura-letras",
+    "t": "Fichas de letras"
+   },
+   {
+    "id": "lectura-gafas",
+    "t": "Gafas de lectura"
+   }
+  ]
+ },
+ {
+  "tema": "tecnologia",
+  "t": "Tecnología",
+  "items": [
+   {
+    "id": "tecnologia-computador",
+    "t": "Computador"
+   },
+   {
+    "id": "tecnologia-robot",
+    "t": "Robot"
+   },
+   {
+    "id": "tecnologia-teclado",
+    "t": "Teclado"
+   },
+   {
+    "id": "tecnologia-programacion",
+    "t": "Programación"
+   },
+   {
+    "id": "tecnologia-circuitos",
+    "t": "Circuitos"
+   },
+   {
+    "id": "tecnologia-tableta",
+    "t": "Tableta"
+   }
+  ]
+ },
+ {
+  "tema": "historia",
+  "t": "Historia y geografía",
+  "items": [
+   {
+    "id": "historia-globo",
+    "t": "Globo terráqueo"
+   },
+   {
+    "id": "historia-mapa",
+    "t": "Mapa"
+   },
+   {
+    "id": "historia-brujula",
+    "t": "Brújula"
+   },
+   {
+    "id": "historia-piramides",
+    "t": "Pirámides"
+   },
+   {
+    "id": "historia-templo",
+    "t": "Templo clásico"
+   },
+   {
+    "id": "historia-reloj",
+    "t": "Reloj de arena"
+   }
+  ]
+ },
+ {
+  "tema": "deportes",
+  "t": "Deportes y movimiento",
+  "items": [
+   {
+    "id": "deportes-futbol",
+    "t": "Fútbol"
+   },
+   {
+    "id": "deportes-baloncesto",
+    "t": "Baloncesto"
+   },
+   {
+    "id": "deportes-medalla",
+    "t": "Medalla"
+   },
+   {
+    "id": "deportes-zapatilla",
+    "t": "Zapatilla"
+   },
+   {
+    "id": "deportes-trofeo",
+    "t": "Trofeo"
+   },
+   {
+    "id": "deportes-raqueta",
+    "t": "Tenis"
+   },
+   {
+    "id": "deportes-cronometro",
+    "t": "Cronómetro"
+   }
+  ]
+ },
+ {
+  "tema": "general",
+  "t": "General",
+  "items": [
+   {
+    "id": "general-estrellas",
+    "t": "Estrellas"
+   },
+   {
+    "id": "general-bombilla",
+    "t": "Bombilla"
+   },
+   {
+    "id": "general-cohete",
+    "t": "Cohete"
+   },
+   {
+    "id": "general-cofre",
+    "t": "Cofre de ideas"
+   },
+   {
+    "id": "general-birrete",
+    "t": "Graduación"
+   },
+   {
+    "id": "general-corazon",
+    "t": "Corazón"
+   },
+   {
+    "id": "general-manzana",
+    "t": "Manzana"
+   },
+   {
+    "id": "general-diana",
+    "t": "Objetivo"
+   }
+  ]
+ }
+]

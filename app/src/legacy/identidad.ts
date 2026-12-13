@@ -28,7 +28,7 @@ const ETIQUETAS: Record<string, string> = {
 };
 
 const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!important}`).join('')
-  + '.pl{background-image:none!important}';
+  + '.pl:not(.pl-ilu){background-image:none!important}';
 const CSS_EDITOR = `.pe-oculta{display:none!important}
 html.pe-editando .pe-oculta{display:revert!important;opacity:.35;outline:2px dashed #5b1f8e}
 html.pe-editando .pe-oculta.pe-fija{display:none!important}

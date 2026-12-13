@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import Lapiz from './Lapiz';
+import Ilustracion from './Ilustracion';
 
 /** Categoría de la Biblioteca de clases: `id` estable (las clases lo guardan en `level`) y nombre visible `t`. */
-export type Categoria = { id: string; t: string };
+export type Categoria = { id: string; t: string; ic?: string };
 
 const nuevoId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -11,8 +12,8 @@ const nuevoId = () => 'k' + Date.now().toString(36) + Math.random().toString(36)
  * Solo se puede eliminar una categoría sin clases (así no se pierde ninguna clase, diapositiva ni material).
  * Los cambios se aplican al pulsar «Guardar».
  */
-export default function EditorCategorias({ inicial, uso, onGuardar, onCerrar }: {
-  inicial: Categoria[]; uso: Record<string, number>; onGuardar: (c: Categoria[]) => void; onCerrar: () => void;
+export default function EditorCategorias({ inicial, uso, propios, onGuardar, onCerrar }: {
+  inicial: Categoria[]; uso: Record<string, number>; propios: boolean; onGuardar: (c: Categoria[]) => void; onCerrar: () => void;
 }) {
   const [lista, setLista] = useState<Categoria[]>(() => inicial.map((c) => ({ ...c })));
   const [aviso, setAviso] = useState('');
@@ -40,7 +41,7 @@ export default function EditorCategorias({ inicial, uso, onGuardar, onCerrar }: 
         <ol className="ec-lista">
           {lista.map((c, i) => (
             <li key={c.id}>
-              <span className="ec-num" aria-hidden="true">{i + 1}</span>
+              <span className="ec-mini" aria-hidden="true"><Ilustracion ic={c.ic} id={c.id} indice={i} propios={propios} tam={30} /></span>
               <input value={c.t} maxLength={40} aria-label={`Nombre de la categoría ${i + 1}`}
                 onChange={(e) => { const t = e.target.value; setLista((l) => l.map((x) => (x.id === c.id ? { ...x, t } : x))); }} />
               <small className="ec-n">{uso[c.id] ? `${uso[c.id]} ${uso[c.id] === 1 ? 'clase' : 'clases'}` : 'Vacía'}</small>
@@ -54,7 +55,7 @@ export default function EditorCategorias({ inicial, uso, onGuardar, onCerrar }: 
         {aviso && <p className="pe-nota ru-mal" role="alert">{aviso}</p>}
         {problema && <p className="pe-nota ru-mal">{problema}</p>}
         <div className="pe-botones">
-          <button type="button" className="btn" disabled={!!problema} onClick={() => { onGuardar(lista.map((c) => ({ id: c.id, t: c.t.trim() }))); onCerrar(); }}>Guardar</button>
+          <button type="button" className="btn" disabled={!!problema} onClick={() => { onGuardar(lista.map((c) => ({ ...c, t: c.t.trim() }))); onCerrar(); }}>Guardar</button>
           <button type="button" className="btn sec" onClick={onCerrar}>Cancelar</button>
         </div>
       </div>

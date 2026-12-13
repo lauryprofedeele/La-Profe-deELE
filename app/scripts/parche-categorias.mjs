@@ -4,7 +4,9 @@
 //   (/clases/nivel/<id>) siguen asociados. Las cuentas existentes conservan A1–C2 (ids y nombres iguales);
 //   las nuevas empiezan con «Categoría 1…6» (ids A1–C2 internos). Lo decide el puente (legacy/bridge.ts).
 // - El nivel de los ESTUDIANTES (A1–C2, this.LV) es otra cosa y no cambia.
-// - Los planetas se conservan como iconos: cada categoría usa el planeta de su posición (6 que se repiten).
+// - Ilustración (cfg.cats[].ic): sin ic = su planeta de siempre (A1–C2 por id; las nuevas, por posición);
+//   'pl-A1'…'pl-C2' = un planeta concreto; otro valor = una ilustración de la biblioteca (public/ilus/<ic>.svg,
+//   generadas por scripts/ilustraciones.mjs). El menú ··· de cada tarjeta y el editor también son React.
 // - El editor (crear, renombrar, ordenar, eliminar si no tiene clases) es React: window.parent.thCategorias.
 const C = 'window.parent.thCategorias';
 export const PARCHES_CATEGORIAS = [
@@ -12,24 +14,30 @@ export const PARCHES_CATEGORIAS = [
   ['chips(list,cur,set){', `cats(){const c=(this.state&&this.state.cfg||{}).cats;return Array.isArray(c)&&c.length?c:this.LV.map(id=>({id,t:id}))}
 catIds(){return this.cats().map(c=>c.id)}
 lvlC(l){if(l==='TRIAL')return 'Prueba';const c=this.cats().find(x=>x.id===l);return c?c.t:(l||'')}
-catPl(id){const i=Math.max(0,this.catIds().indexOf(id));return 'p-'+this.LV[i%6]}
+catIc(id){/* ilustración guardada, validada */const c=this.cats().find(x=>x.id===id),ic=c&&typeof c.ic==='string'?c.ic:'';return /^(pl-(A1|A2|B1|B2|C1|C2)|[a-z]+-[a-z]+)$/.test(ic)?ic:''}
+catPropios(){return ((this.state&&this.state.cfg)||{}).marca==='laury'}
+catAuto(id){return this.LV.includes(id)?id:this.LV[Math.max(0,this.catIds().indexOf(id))%6]}
+catVer(id){const ic=this.catIc(id),p=ic.startsWith('pl-')?ic.slice(3):(ic?'':this.catAuto(id));if(!p)return{ilu:ic};if(this.catPropios())return{pl:p};return{ilu:'planetas-'+['lila','rosa','galaxia','tierra','anillo','estrella'][this.LV.indexOf(p)]}}
+catPl(id){const v=this.catVer(id);return v.pl?'p-'+v.pl:'pl-ilu'}
+catSt(id){const v=this.catVer(id);return v.ilu?'background-image:url(/ilus/'+v.ilu+'.svg)':''}
+catMenu(id,e){try{const S=this.state,uso={};this.catIds().forEach(k=>{uso[k]=(S.classes||[]).filter(c=>c.level===k).length});const b=e&&(e.currentTarget||e.target),r=b&&b.closest?b.closest('button').getBoundingClientRect():null,fr=window.frameElement?window.frameElement.getBoundingClientRect():{left:0,top:0};${C}.menu({propios:this.catPropios(),id,x:r?fr.left+r.right:innerWidth/2,y:r?fr.top+r.bottom:innerHeight/2,lista:this.cats(),uso,guardar:n=>this.setState(s=>({cfg:{...s.cfg,cats:n},cfd:s.cfd?{...s.cfd,cats:n}:s.cfd}))})}catch(err){}}
 chipsC(list,cur,set){return list.map(t=>({t:t==='Todos'?'Todos':this.lvlC(t),cls:cur===t?'on':'',pick:()=>set(t)}))}
-catEditar(){try{const S=this.state,uso={};this.catIds().forEach(id=>{uso[id]=(S.classes||[]).filter(c=>c.level===id).length});${C}.abrir(this.cats(),uso,n=>this.setState(s=>({cfg:{...s.cfg,cats:n},cfd:s.cfd?{...s.cfd,cats:n}:s.cfd})))}catch(e){}}
+catEditar(){try{const S=this.state,uso={};this.catIds().forEach(id=>{uso[id]=(S.classes||[]).filter(c=>c.level===id).length});${C}.abrir(this.cats(),uso,this.catPropios(),n=>this.setState(s=>({cfg:{...s.cfg,cats:n},cfd:s.cfd?{...s.cfd,cats:n}:s.cfd})))}catch(e){}}
 chips(list,cur,set){`],
   // Nueva clase: primera categoría (en el constructor aún no hay estado: A1).
   [`pdfName:'',title:'',level:'A1',`, `pdfName:'',title:'',level:(()=>{try{return this.catIds()[0]||'A1'}catch(e){return'A1'}})(),`],
   // Nombre visible de la categoría de cada clase.
   [`lvl:this.lvl(c.level),open:this.go('clase'`, `lvl:this.lvlC(c.level),open:this.go('clase'`],
   // Tarjetas con planeta (Inicio y Clases).
-  [`const planets=LV.map(l=>({lv:l,n:cnt(l).length,`, `const planets=this.catIds().map(l=>({lv:l,t:this.lvlC(l),pc:this.catPl(l),n:cnt(l).length,`],
+  [`const planets=LV.map(l=>({lv:l,n:cnt(l).length,`, `const planets=this.catIds().map(l=>({lv:l,t:this.lvlC(l),pc:this.catPl(l),st:this.catSt(l),menu:e=>this.catMenu(l,e),n:cnt(l).length,`],
   [`<h2>Mis niveles (biblioteca de clases)</h2><div class="lvs"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><button class="lvb" onClick="{{p.open}}"><div class="pls"><div class="pl p-{{p.lv}}"></div></div><b>{{p.lv}}</b>`,
-    `<h2>Biblioteca de clases</h2><div class="lvs"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><button class="lvb" onClick="{{p.open}}"><div class="pls"><div class="pl {{p.pc}}"></div></div><b>{{p.t}}</b>`],
-  [`<div class="cl-g"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><button class="card" style="border:0;text-align:center" onClick="{{p.open}}"><div class="pl cl-pl p-{{p.lv}}"></div><h2>{{p.lv}}</h2>`,
-    `<div class="row cl-cats"><h2>Biblioteca de clases</h2><sc-if value="{{catEdOn}}" hint-placeholder-val="{{false}}"><button type="button" class="chip cl-cats-ed" onClick="{{catEd}}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8a3fc4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Organizar categorías</button></sc-if></div><div class="cl-g"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><button class="card" style="border:0;text-align:center" onClick="{{p.open}}"><div class="pl cl-pl {{p.pc}}"></div><h2>{{p.t}}</h2>`],
+    `<h2>Biblioteca de clases</h2><div class="lvs"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><button class="lvb" onClick="{{p.open}}"><div class="pls"><div class="pl {{p.pc}}" style="{{p.st}}"></div></div><b>{{p.t}}</b>`],
+  [`<div class="cl-g"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><button class="card" style="border:0;text-align:center" onClick="{{p.open}}"><div class="pl cl-pl p-{{p.lv}}"></div><h2>{{p.lv}}</h2><p>{{p.n}} clases · {{p.sl}} diapositivas</p></button></sc-for>`,
+    `<div class="row cl-cats"><h2>Biblioteca de clases</h2><sc-if value="{{catEdOn}}" hint-placeholder-val="{{false}}"><button type="button" class="chip cl-cats-ed" onClick="{{catEd}}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#8a3fc4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Organizar categorías</button></sc-if></div><div class="cl-g"><sc-for list="{{planets}}" as="p" hint-placeholder-count="6"><div class="cl-cw"><button class="card" style="border:0;text-align:center" onClick="{{p.open}}"><div class="pl cl-pl {{p.pc}}" style="{{p.st}}"></div><h2>{{p.t}}</h2><p>{{p.n}} clases · {{p.sl}} diapositivas</p></button><sc-if value="{{catEdOn}}" hint-placeholder-val="{{false}}"><button type="button" class="cl-mas" aria-label="Opciones de la categoría" aria-haspopup="menu" onClick="{{p.menu}}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></sc-if></div></sc-for>`],
   // Vista de una categoría.
   [`const nvl=S.lv==='Todos'?'A1':S.lv;`, `const nvl=S.lv==='Todos'?(this.catIds()[0]||'A1'):S.lv;`],
-  [`nv:{lv:nvl,planet:S.lv!=='TRIAL',title:S.lv==='TRIAL'?'Clases de prueba (Trial)':'Nivel '+nvl}`, `nv:{lv:nvl,pc:this.catPl(nvl),planet:S.lv!=='TRIAL',title:S.lv==='TRIAL'?'Clases de prueba (Trial)':this.lvlC(nvl)}`],
-  [`<div class="pl p-{{nv.lv}}"></div>`, `<div class="pl {{nv.pc}}"></div>`],
+  [`nv:{lv:nvl,planet:S.lv!=='TRIAL',title:S.lv==='TRIAL'?'Clases de prueba (Trial)':'Nivel '+nvl}`, `nv:{lv:nvl,pc:this.catPl(nvl),st:this.catSt(nvl),planet:S.lv!=='TRIAL',title:S.lv==='TRIAL'?'Clases de prueba (Trial)':this.lvlC(nvl)}`],
+  [`<div class="pl p-{{nv.lv}}"></div>`, `<div class="pl {{nv.pc}}" style="{{nv.st}}"></div>`],
   // Formulario de clase: categoría elegida entre las del profesor (más «Prueba»).
   [`<label class="lb">Nivel<select value="{{cf.level}}" onChange="{{c.level}}"><option value="A1">A1</option><option value="A2">A2</option><option value="B1">B1</option><option value="B2">B2</option><option value="C1">C1</option><option value="C2">C2</option><option value="TRIAL">Prueba (Trial)</option></select></label>`,
     `<div class="lb">Categoría<div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><sc-for list="{{cfCats}}" as="o" hint-placeholder-count="6"><button type="button" class="chip {{o.cls}}" onClick="{{o.pick}}">{{o.t}}</button></sc-for></div></div>`],
@@ -49,6 +57,17 @@ chips(list,cur,set){`],
 @media(min-width:761px) and (max-height:860px){.sb .sbn>img{height:66px!important;margin-bottom:2px!important}.sb .sbn .nv{min-height:40px!important;padding-top:8px!important;padding-bottom:8px!important}.sb .sbn>hr{margin:4px 0!important}.sb .mas{margin-bottom:0!important;padding-bottom:6px!important}}
 /* Biblioteca de clases: encabezado y botón para organizar categorías */
 .cl-cats{align-items:center;gap:10px;margin:4px 0 12px;flex-wrap:wrap}.cl-cats h2{margin:0}.cl-cats-ed{margin-left:auto}
+/* Ilustraciones de categoría (public/ilus) en el lugar del planeta */
+.pl.pl-ilu{background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}
+/* Tarjeta de categoría con menú ··· */
+.cl-cw{position:relative;display:grid;min-width:0}
+.cl-cw>.card{padding:10px 12px 12px;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;width:100%}
+.cl-cw>.card:hover{transform:translateY(-2px);box-shadow:0 10px 24px #6b3fa026}
+.cl-cw>.card:focus-visible{outline:3px solid var(--ac,#8d4fc0);outline-offset:2px}
+.main .cl-cw>.card{padding:8px 10px 10px}
+.cl-mas{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;border:0;background:#ffffffcc;color:#7b46c2;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px #6b3fa022}
+.cl-mas:hover,.cl-mas:focus-visible{background:#f1e4ff;outline:none;box-shadow:0 0 0 2px #c49cf3}
+@media(pointer:coarse){.cl-mas{width:40px;height:40px}}
 </style>`],
 ];
 
