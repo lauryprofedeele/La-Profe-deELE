@@ -28,10 +28,10 @@ const ETIQUETAS: Record<string, string> = {
 const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!important}`).join('')
   + '.pl{background-image:none!important}';
 const CSS_EDITOR = `.pe-oculta{display:none!important}
-html.pe-editando .pe-oculta{display:revert!important;opacity:.35;outline:2px dashed #2a6f7f}
+html.pe-editando .pe-oculta{display:revert!important;opacity:.35;outline:2px dashed #5b1f8e}
 #pe-lapices{position:fixed;inset:0;pointer-events:none;z-index:2147483647}
-#pe-lapices button{position:fixed;pointer-events:auto;width:28px;height:28px;border-radius:50%;border:2px solid #2a6f7f;background:#fff;color:#2a6f7f;font-size:14px;line-height:1;cursor:pointer;box-shadow:0 2px 8px #0003;padding:0;display:flex;align-items:center;justify-content:center}
-#pe-lapices button:hover{background:#2a6f7f;color:#fff}`;
+#pe-lapices button{position:fixed;pointer-events:auto;width:28px;height:28px;border-radius:50%;border:2px solid #5b1f8e;background:#fff;color:#5b1f8e;font-size:14px;line-height:1;cursor:pointer;box-shadow:0 2px 8px #0003;padding:0;display:flex;align-items:center;justify-content:center}
+#pe-lapices button:hover{background:#5b1f8e;color:#fff}`;
 
 export const esCuentaLaury = (c: CfgVisual | undefined) => c?.marca === 'laury';
 
