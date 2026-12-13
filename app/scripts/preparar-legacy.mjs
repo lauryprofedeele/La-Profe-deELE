@@ -11,6 +11,7 @@ import { PARCHES_SCRIPTS } from './parche-scripts.mjs';
 import { PARCHES_RENDIMIENTO } from './parche-rendimiento.mjs';
 import { PARCHES_RUTAS } from './parche-rutas.mjs';
 import { PARCHES_ACCESO, PARCHES_CUENTAS } from './parche-acceso.mjs';
+import { quitarNavegacionGenerica } from './parche-navegacion.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const origen = path.join(raiz, 'legacy');
@@ -96,6 +97,8 @@ for (const p of ['c', 's', 'e']) {
   if (n !== 2) { console.error(`Parche de ids no aplicable (${n} coincidencias): ${buscar}`); process.exit(1); }
   html = html.split(buscar).join(`this.nid('${p}')`);
 }
+// Sin botones genéricos «Atrás» / «Adelante» (el navegador ya navega por las rutas).
+html = quitarNavegacionGenerica(html);
 fs.writeFileSync(path.join(destino, 'Main.dc.html'), html);
 console.log(`legacy preparado: ${PARCHES.length + PARCHES_TACTIL.length + PARCHES_TEMPORIZADOR.length + PARCHES_VOLVER.length + PARCHES_SCRIPTS.length + PARCHES_RENDIMIENTO.length + PARCHES_RUTAS.length + PARCHES_ACCESO.length + PARCHES_CUENTAS.length} parches → app/public/legacy/`);
 
