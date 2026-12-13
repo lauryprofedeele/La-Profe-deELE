@@ -39,7 +39,16 @@ code { background: #efe6fb; padding: 1px 6px; border-radius: 6px; }
 .pe-ventana { background: #fff; color: var(--ink); border-radius: 18px; padding: 20px; width: min(460px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 10px 40px #0004; display: flex; flex-direction: column; gap: 12px; }
 .pe-ventana h2 { margin: 0; font-size: 18px; }
 .pe-ventana form { display: flex; flex-direction: column; gap: 12px; }
-.pe-ver { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+/* Campo de contraseña con ojo (acceso/CampoContrasena.tsx): todos los formularios de acceso. */
+.cc-campo { position: relative; display: block; }
+.cc-campo input { width: 100%; box-sizing: border-box; padding-right: 48px !important; }
+.cc-campo input::-ms-reveal, .cc-campo input::-ms-clear { display: none; }
+.cc-ojo { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--lg-destacado, #8a3fc4); cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.cc-ojo svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.cc-ojo:hover:not(:disabled) { background: #8a3fc41a; }
+.cc-ojo:focus-visible { outline: 2px solid var(--lg-destacado, #8a3fc4); outline-offset: 1px; }
+.cc-ojo:disabled { cursor: default; opacity: .7; }
+.pe-campo .cc-campo input { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid #c8d7da; border-radius: 10px; }
 .pe-previa { aspect-ratio: 16 / 9; border-radius: 12px; background: repeating-conic-gradient(#eef3f4 0 25%, #fff 0 50%) 0 0 / 16px 16px; border: 1px solid #d5e2e5; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #6b8088; }
 .pe-previa img { width: 100%; height: 100%; display: block; }
 .pe-previa.pe-redonda { width: 140px; aspect-ratio: 1; border-radius: 50%; margin: 0 auto; }
@@ -86,6 +95,8 @@ code { background: #efe6fb; padding: 1px 6px; border-radius: 6px; }
 .ea-panel h2 { margin: 0; font-size: 18px; }
 .ea-fila { display: grid; gap: 6px; }
 .ea-et { font-weight: 800; font-size: 14px; }
+.ea-enlace { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ea-enlace code { font-size: 13px; word-break: break-all; background: #f3eafd; padding: 6px 8px; border-radius: 8px; }
 .ea-subir { display: inline-flex; align-items: center; cursor: pointer; }
 .ea-colores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ea-color { font-size: 13px; }

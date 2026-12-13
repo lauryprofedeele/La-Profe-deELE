@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import CampoContrasena from './CampoContrasena';
 import { supabase } from '../lib/supabase';
 import { urlRetornoAuth } from '../config/sitio';
 import { Marco } from '../App';
@@ -46,7 +47,7 @@ export default function Login() {
       <p className="aa-lema">{LEMA_ACCESO}</p>
       <form onSubmit={entrar} className="lg-form">
         <label>Usuario o correo<input autoComplete="username" autoCapitalize="none" spellCheck={false} value={usuario} onChange={(e) => setUsuario(e.target.value)} required /></label>
-        <label>Contraseña<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+        <label>Contraseña<CampoContrasena autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Entrando…' : 'Iniciar sesión'}</button>
         <p className="lg-nota">Estudiantes: escribe el usuario que te dio tu profesora (no necesitas correo). Profesores: tu usuario, la dirección de tu espacio o tu correo.</p>
@@ -109,8 +110,8 @@ export function NuevaContrasena({ onListo }: { onListo: () => void }) {
     <Marco>
       <h1>Crea tu contraseña nueva</h1>
       <form onSubmit={guardar} className="lg-form">
-        <label>Contraseña nueva<input type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} required /></label>
-        <label>Repite la contraseña<input type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} required /></label>
+        <label>Contraseña nueva<CampoContrasena autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} required /></label>
+        <label>Repite la contraseña<CampoContrasena autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} required /></label>
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Guardando…' : 'Guardar contraseña'}</button>
       </form>

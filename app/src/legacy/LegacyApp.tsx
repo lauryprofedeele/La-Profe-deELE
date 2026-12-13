@@ -10,6 +10,7 @@ import EditorRuta from '../rutas/EditorRuta';
 import EditorUsuario from '../acceso/EditorUsuario';
 import EditorAcceso, { type GestorApariencia } from '../acceso/EditorAcceso';
 import EditorContrasena from '../acceso/EditorContrasena';
+import { copiarTexto } from '../acceso/copiar';
 import type { GestorContrasena } from '../acceso/contrasena';
 import { urlAbsoluta } from '../config/sitio';
 import { construirRuta, type Area } from '../rutas/rutas';
@@ -94,6 +95,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
       cambiarContrasena: () => { if (espacio.contrasena) setEditPw(true); },
       /** Dirección para iniciar sesión que se entrega a los estudiantes (con la pantalla de esta profesora). */
       entrar: () => urlAbsoluta(construirRuta(slugRef.current, ['entrar'])),
+      copiar: copiarTexto,
       // Ficha › Acceso: antes de cada operación se guardan los cambios pendientes (p. ej. el estudiante recién creado).
       estudiantes: espacio.estudiantes ? conGuardado(espacio.estudiantes, () => puente.current?.flush()) : undefined,
     };
@@ -221,7 +223,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
         <EditorContrasena gestor={espacio.contrasena} usuario={usuario || null} onCerrar={() => setEditPw(false)} />
       )}
       {editPantalla && espacio.apariencia && (
-        <EditorAcceso gestor={espacio.apariencia} logoPredeterminado={<Logotipo />}
+        <EditorAcceso gestor={espacio.apariencia} logoPredeterminado={<Logotipo />} enlace={urlAbsoluta(construirRuta(slug, ['entrar']))}
           onCerrar={() => { setEditPantalla(false); (window as unknown as { thAparienciaCambio?: () => void }).thAparienciaCambio?.(); }} />
       )}
       {!espacio.soloLectura && <div className={`sync sync-${sync}`} role="status" aria-live="polite">{TEXTO[sync]}</div>}

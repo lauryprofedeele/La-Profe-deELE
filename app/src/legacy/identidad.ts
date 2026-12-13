@@ -6,7 +6,7 @@
 //   (sección `identidad` en la nube, solo suya). Los lápices aparecen en el modo «Personalizar».
 // No modifica legacy/: actúa sobre el documento del iframe y se puede retirar quitando la llamada.
 
-export type CfgVisual = { marca?: string; pub?: string; name?: string };
+export type CfgVisual = { marca?: string; pub?: string; name?: string; photo?: string };
 export type AjusteImg = { url?: string; oculto?: boolean; ajuste?: 'cover' | 'contain'; pos?: string };
 export type Identidad = { imgs?: Record<string, AjusteImg>; textos?: { nombre?: string } };
 export type Ranura =
@@ -71,7 +71,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
   const marca = () => {
     const c = op.cfg(), propio = op.identidad().textos?.nombre?.trim();
     if (propio) return propio;
-    return esCuentaLaury(c) ? MARCA_PERSONAL : (c?.pub || c?.name || '').trim() || 'tu profe';
+    return esCuentaLaury(c) ? MARCA_PERSONAL : (op.usuario?.() || c?.pub || c?.name || '').trim() || 'tu profe';
   };
 
   const aplicar = () => {
@@ -112,13 +112,14 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       }
     }
 
-    // Avatar de la barra de sesión: la plantilla original tiene una «L» fija.
+    // Avatar de la barra de sesión (la plantilla original tiene una «L» fija): muestra la foto de Ajustes › Perfil y
+    // cuenta, único lugar donde se cambia (sin lápiz). Una foto puesta antes con el lápiz se conserva como respaldo.
     const ini = ((op.usuario?.() || c?.name || c?.pub || '').trim()[0] || 'P').toUpperCase(), av = imgs.avatar;
+    const foto = c?.photo ? { url: c.photo, pos: '50% 50%', ajuste: 'cover' } : av?.url && !av.oculto ? av : null;
     for (const el of doc.querySelectorAll<HTMLElement>('.ses-t .av')) {
-      el.dataset.peClave = 'avatar';
       if (!el.dataset.peIni) el.dataset.peIni = el.textContent || '';
-      if (av?.url && !av.oculto) {
-        el.style.background = `url("${av.url}") ${av.pos || '50% 50%'}/${av.ajuste || 'cover'} no-repeat #fff`;
+      if (foto) {
+        el.style.background = `url("${foto.url}") ${foto.pos || '50% 50%'}/${foto.ajuste || 'cover'} no-repeat #fff`;
         if (el.textContent) el.textContent = '';
       } else {
         el.style.background = '';
@@ -154,9 +155,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       const forma = el.tagName === 'IMG' ? 'img' : 'avatar';
       objetivos.push({ el, r: { tipo: 'img', clave: k, etiqueta: etiquetaDe(k), actual: el.tagName === 'IMG' && !el.classList.contains('pe-oculta') ? el.getAttribute('src') || '' : '', forma } });
     }
-    for (const el of doc.querySelectorAll('[data-pe-texto]')) {
-      objetivos.push({ el, r: { tipo: 'texto', clave: 'nombre', etiqueta: 'Nombre de tu marca', valor: marca() } });
-    }
+    // El nombre y la foto del profesor no tienen lápiz: se cambian solo en Ajustes › Perfil y cuenta.
     const vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
     let i = 0;
     for (const { el, r } of objetivos) {
