@@ -47,7 +47,7 @@ html:not(.pe-editando) .ban:has(>img.pe-oculta){display:none!important}
 .pe-inicio::after{content:'';position:absolute;inset:-6px;border-radius:50%}
 .pe-inicio svg{width:20px;height:20px;fill:currentColor}
 .pe-inicio:hover{background:#fff;color:#43106b}.pe-inicio:focus-visible{outline:3px solid #c49cf3;outline-offset:2px}
-@media(max-width:760px){.pe-inicio{right:8px;bottom:8px;width:32px;height:32px}}
+@media(max-width:760px){.pe-inicio{right:5px;bottom:5px;width:24px;height:24px}.pe-inicio::after{inset:-14px -5px -5px -14px}.pe-inicio svg{width:16px;height:16px}}
 .pe-oculta{display:none!important}
 html.pe-editando .pe-oculta{display:revert!important;opacity:.35;outline:2px dashed #5b1f8e}
 html.pe-editando .pe-oculta.pe-fija{display:none!important}

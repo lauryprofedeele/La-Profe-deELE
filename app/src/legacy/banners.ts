@@ -6,14 +6,15 @@
 export type VersionInicio = '1' | '2';
 /** Proporción real de cada archivo (ancho / alto), para reservar el alto y mostrar la imagen completa. */
 const AR: Record<string, string> = {
-  inicio: '2000/644', inicio2: '2000/658', aula: '2000/593', clases: '2000/591', estudiantes: '2000/424', 'editar-estudiante': '2000/465',
+  inicio: '2000/667', inicio2: '2000/658', aula: '2000/593', clases: '2000/591', estudiantes: '2000/424', 'editar-estudiante': '2000/465',
   scripts: '2000/510', 'editar-scripts': '2000/433', busqueda: '2000/444', ajustes: '2000/454', calendario: '2000/466',
 };
-/** Tamaño estándar de los banners (ancho / alto): el mismo en todas las secciones, salvo Inicio y Aula, que tienen el suyo. */
-const ESTANDAR = 4.4, INICIO = 4.1, INICIO_LAURY = 1800 / 380, AULA = 3.8;
+/** Tamaño estándar de los banners (ancho / alto): el mismo en todas las secciones, salvo Aula y el Inicio de La Profe Laury. */
+const ESTANDAR = 4.4, INICIO = ESTANDAR, INICIO_LAURY = 1800 / 380, AULA = 3.8;
 /** Encuadre vertical de los predeterminados en tableta y computador: deja completos el título y los gatitos (50 % si no aparece).
- *  Aula se recorta solo por abajo (escritorio): el tablero queda completo. En móvil se ven enteros. */
-const POS: Record<string, string> = { inicio: '17%', inicio2: '15%', clases: '54%', aula: '0%' };
+ *  Aula se recorta solo por abajo (escritorio): el tablero queda completo. En móvil se ven enteros, salvo Inicio, que usa el
+ *  mismo encuadre en todas las pantallas: recorta sobre todo por arriba y deja completos el texto, Oliver y Pelusa. */
+const POS: Record<string, string> = { inicio: '49%', inicio2: '11%', clases: '54%', aula: '0%' };
 const PRED: Record<string, [archivo: string, alt: string]> = {
   'blob-aaa026c5': ['inicio', 'Bienvenido a tu espacio de enseñanza'],
   a205e88c: ['aula', 'Aula'],
@@ -39,5 +40,5 @@ export const proporcionBanner = (clave: string, laury = false) =>
 export function bannerPredeterminado(clave: string, inicio?: VersionInicio) {
   const p = PRED[clave]; if (!p) return null;
   const n = clave === BANNER_INICIO && inicio === '2' ? 'inicio2' : p[0];
-  return { src: `/banners/${n}.webp`, ar: AR[n], arAncho: String(proporcionBanner(clave)), pos: POS[n] ?? '50%', srcset: `/banners/${n}-1000.webp 1000w, /banners/${n}.webp 2000w`, alt: p[1] };
+  return { src: `/banners/${n}.webp`, ar: clave === BANNER_INICIO ? String(INICIO) : AR[n], arAncho: String(proporcionBanner(clave)), pos: POS[n] ?? '50%', srcset: `/banners/${n}-1000.webp 1000w, /banners/${n}.webp 2000w`, alt: p[1] };
 }

@@ -196,7 +196,7 @@ code { background: #efe6fb; padding: 1px 6px; border-radius: 6px; }
 .mc-menu .mc-peligro, .mc-menu .mc-peligro svg { color: #b3261e; }
 .mc-menu p { margin: 6px 8px 10px; font-size: 14px; line-height: 1.4; color: #3d2160; }
 .bi-op { display: grid; gap: 4px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: #3d2160; text-align: left; padding: 6px; border-radius: 10px; cursor: pointer; }
-.bi-op img { display: block; width: 100%; aspect-ratio: 3.05; object-fit: cover; border-radius: 8px; }
+.bi-op img { display: block; width: 100%; aspect-ratio: 4.4; object-fit: cover; border-radius: 8px; }
 .bi-op span { display: flex; justify-content: space-between; padding: 0 4px; }
 .bi-op b { color: #7b46c2; }
 .bi-op:hover, .bi-op[aria-checked=true] { background: #f4eaff; }
