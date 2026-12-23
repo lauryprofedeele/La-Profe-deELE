@@ -1,30 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { VERSIONES_INICIO, type VersionInicio } from './banners';
 
-/** Elegir entre los dos banners de Inicio de Aularys (disponible en todos los planes). */
-export default function SelectorInicio({ actual, onElegir, onCerrar }: { actual: VersionInicio; onElegir: (v: VersionInicio) => Promise<void>; onCerrar: () => void }) {
+/** Menú ··· del banner de Inicio: elegir entre los dos banners de Aularys (todos los planes; independiente del lápiz de personalización). */
+export default function SelectorInicio({ boton, actual, onElegir, onCerrar }: { boton: HTMLElement; actual: VersionInicio; onElegir: (v: VersionInicio) => Promise<void>; onCerrar: () => void }) {
   const [ocupado, setOcupado] = useState(false), [error, setError] = useState('');
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar(); };
-    document.addEventListener('keydown', tecla);
-    return () => document.removeEventListener('keydown', tecla);
-  }, [onCerrar]);
+  const caja = useRef<HTMLDivElement>(null);
+  // El botón vive dentro del iframe de la app original: su posición se suma a la del iframe.
+  const [lugar] = useState(() => {
+    const m = boton.ownerDocument.defaultView?.frameElement?.getBoundingClientRect(), r = boton.getBoundingClientRect(), ancho = 236, alto = 236;
+    return { width: ancho, left: Math.max(8, Math.min((m?.left ?? 0) + r.right - ancho, window.innerWidth - ancho - 8)), top: Math.max(8, Math.min((m?.top ?? 0) + r.bottom + 6, window.innerHeight - alto - 8)) };
+  });
+  const cerrar = () => { onCerrar(); boton.focus(); };
+  useEffect(() => { caja.current?.querySelector<HTMLElement>('[aria-checked=true]')?.focus(); }, []);
+  const teclas = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') { cerrar(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const ops = [...(caja.current?.querySelectorAll<HTMLElement>('[role=menuitemradio]') ?? [])], i = ops.indexOf(document.activeElement as HTMLElement);
+    ops[(i + (e.key === 'ArrowDown' ? 1 : ops.length - 1)) % ops.length]?.focus();
+  };
   const elegir = async (v: VersionInicio) => {
-    if (v === actual) { onCerrar(); return; }
+    if (v === actual) { cerrar(); return; }
     setOcupado(true); setError('');
-    try { await onElegir(v); onCerrar(); } catch { setError('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'); setOcupado(false); }
+    try { await onElegir(v); cerrar(); } catch { setError('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'); setOcupado(false); }
   };
   return (
-    <div className="pe-fondo" onClick={(e) => e.target === e.currentTarget && !ocupado && onCerrar()}>
-      <div className="pe-ventana" role="dialog" aria-modal="true" aria-label="Banner de Inicio">
-        <h2>Banner de Inicio</h2>
+    <div className="mc-fondo" onClick={(e) => e.target === e.currentTarget && !ocupado && cerrar()} onKeyDown={teclas}>
+      <div ref={caja} className="mc-menu" role="menu" aria-label="Banner de Inicio" style={lugar}>
         {VERSIONES_INICIO.map((v) => (
-          <button key={v.id} type="button" className="bi-op" disabled={ocupado} aria-pressed={v.id === actual} autoFocus={v.id === actual} onClick={() => elegir(v.id)}>
-            <img src={`/banners/${v.archivo}-1000.webp`} alt="" /><span>{v.nombre}{v.id === actual ? ' · en uso' : ''}</span>
+          <button key={v.id} type="button" role="menuitemradio" className="bi-op" disabled={ocupado} aria-checked={v.id === actual} onClick={() => elegir(v.id)}>
+            <img src={`/banners/${v.archivo}-1000.webp`} alt="" /><span>{v.nombre}{v.id === actual && <b aria-hidden="true">✓</b>}</span>
           </button>
         ))}
-        {error && <p className="err">{error}</p>}
-        <div className="pe-botones"><button type="button" className="btn sec" disabled={ocupado} onClick={onCerrar}>Cerrar</button></div>
+        {error && <p role="alert">{error}</p>}
       </div>
     </div>
   );

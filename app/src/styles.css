@@ -172,6 +172,12 @@ code { background: #efe6fb; padding: 1px 6px; border-radius: 6px; }
 .mc-menu svg { color: #7b46c2; flex: none; }
 .mc-menu .mc-peligro, .mc-menu .mc-peligro svg { color: #b3261e; }
 .mc-menu p { margin: 6px 8px 10px; font-size: 14px; line-height: 1.4; color: #3d2160; }
+.bi-op { display: grid; gap: 4px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: #3d2160; text-align: left; padding: 6px; border-radius: 10px; cursor: pointer; }
+.bi-op img { display: block; width: 100%; aspect-ratio: 3.05; object-fit: cover; border-radius: 8px; }
+.bi-op span { display: flex; justify-content: space-between; padding: 0 4px; }
+.bi-op b { color: #7b46c2; }
+.bi-op:hover, .bi-op[aria-checked=true] { background: #f4eaff; }
+.bi-op:focus-visible { outline: 3px solid #c49cf3; outline-offset: -1px; }
 .mc-fila { display: flex; gap: 8px; }
 .mc-rojo { background: #b3261e !important; }
 /* Editor de una categoría y selector de ilustraciones */
@@ -210,9 +216,4 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .pl-barra { position: fixed; left: 50%; bottom: calc(var(--pie, 0px) + 14px); transform: translateX(-50%); z-index: 11; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 8px 8px 8px 16px; border-radius: 22px; background: #fff; border: 1px solid #ddcdf0; box-shadow: 0 12px 32px #3b0f5f33; color: var(--ink); font-size: 14px; }
 .pl-barra .btn { flex: none; min-height: 44px; padding: 0 16px; font-size: 14px; }
 .pl-barra .pe-ic { flex: none; width: 18px; height: 18px; }
-.bi-op { font: inherit; font-weight: 800; font-size: 14px; text-align: left; color: var(--ink); background: #fff; border: 2px solid #e3d3f8; border-radius: 16px; padding: 6px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
-.bi-op img { width: 100%; height: auto; border-radius: 11px; display: block; }
-.bi-op span { padding: 0 6px 4px; }
-.bi-op[aria-pressed=true] { border-color: var(--pr); }
-.bi-op:focus-visible { outline: 3px solid #c49cf3; outline-offset: 2px; }
 .pe-ventana:focus { outline: none; } /* foco inicial del diálogo (no es un control) */

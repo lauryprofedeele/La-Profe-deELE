@@ -9,6 +9,9 @@ const AR: Record<string, string> = {
   inicio: '2000/644', inicio2: '2000/658', aula: '2000/593', clases: '2000/591', estudiantes: '2000/424', 'editar-estudiante': '2000/465',
   scripts: '2000/510', 'editar-scripts': '2000/433', busqueda: '2000/444', ajustes: '2000/454', calendario: '2000/466',
 };
+/** Banners altos: en tableta y computador se muestran con menos alto (parecido al panel de La Profe Laury). [proporción, encuadre vertical]:
+ *  el encuadre deja completos el título y los gatitos. En móvil se ven enteros. */
+const BAJOS: Record<string, [string, string]> = { inicio: ['4.1', '17%'], inicio2: ['4.1', '15%'], clases: ['4.5', '54%'], aula: ['4.5', '64%'] };
 const PRED: Record<string, [archivo: string, alt: string]> = {
   'blob-aaa026c5': ['inicio', 'Bienvenido a tu espacio de enseñanza'],
   a205e88c: ['aula', 'Aula'],
@@ -30,5 +33,5 @@ export const VERSIONES_INICIO: { id: VersionInicio; nombre: string; archivo: str
 export function bannerPredeterminado(clave: string, inicio?: VersionInicio) {
   const p = PRED[clave]; if (!p) return null;
   const n = clave === BANNER_INICIO && inicio === '2' ? 'inicio2' : p[0];
-  return { src: `/banners/${n}.webp`, ar: AR[n], srcset: `/banners/${n}-1000.webp 1000w, /banners/${n}.webp 2000w`, alt: p[1] };
+  return { src: `/banners/${n}.webp`, ar: AR[n], arAncho: BAJOS[n]?.[0] ?? AR[n], pos: BAJOS[n]?.[1] ?? '50%', srcset: `/banners/${n}-1000.webp 1000w, /banners/${n}.webp 2000w`, alt: p[1] };
 }

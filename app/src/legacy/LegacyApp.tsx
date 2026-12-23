@@ -72,7 +72,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const tiene = (p: Permiso) => espacio.membresia === undefined || puede(espacio.membresia, p);
   const [avisoPlan, setAvisoPlan] = useState<Funcion | null>(null);
   const [cerrada, setCerrada] = useState<Permiso | null>(null);
-  const [selInicio, setSelInicio] = useState(false);
+  const [selInicio, setSelInicio] = useState<HTMLElement | null>(null);
   const bloqueos = useRef<ReturnType<typeof vigilarBloqueos> | null>(null);
   if (!bloqueos.current) bloqueos.current = vigilarBloqueos({ tiene, onVista: setCerrada, onPulsar: setAvisoPlan });
   const usuarioRef = useRef(usuario); usuarioRef.current = usuario;
@@ -181,7 +181,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
             usuario: () => (espacio.soloLectura || vista ? '' : usuarioRef.current),
             cfg: () => puente.current?.cfg(), identidad: () => puente.current?.identidad() || {}, onEditar: setRanura,
             bannersPropios: () => tiene('personalizar_espacio'),
-            onBannerInicio: vista || espacio.soloLectura ? undefined : () => setSelInicio(true),
+            onBannerInicio: vista || espacio.soloLectura ? undefined : setSelInicio,
             editable: vista ? (r) => r.tipo === 'img' && esRanuraPanel(r.clave) : undefined,
           });
           if (editando) control.current.editar(true);
@@ -217,7 +217,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
       )}
       {avisoPlan && <AvisoPlan funcion={avisoPlan} onCerrar={() => setAvisoPlan(null)} />}
       {selInicio && puente.current && (
-        <SelectorInicio actual={puente.current.identidad().inicio || '1'} onCerrar={() => setSelInicio(false)}
+        <SelectorInicio boton={selInicio} actual={puente.current.identidad().inicio || '1'} onCerrar={() => setSelInicio(null)}
           onElegir={async (v) => { await puente.current!.guardarIdentidad({ ...puente.current!.identidad(), inicio: v }); control.current?.refrescar(); }} />
       )}
       {editando && !ranura && <div className="pe-aviso">Pulsa un lápiz <Lapiz /> para cambiar {vista ? 'el logo o un banner de tus estudiantes' : 'esa imagen o texto'}</div>}

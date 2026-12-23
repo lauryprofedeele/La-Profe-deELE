@@ -16,7 +16,9 @@ export type Ranura =
   | { tipo: 'texto'; clave: 'nombre'; etiqueta: string; valor: string };
 
 /** Imágenes personales de La Profe Laury dentro de legacy/assets (por fragmento del nombre). */
-const PERSONALES = ['dfd31e02', '8eeaf0fe', '4812b0ea', '7b368d87', 'f49ba286', 'b9a1f859', 'a205e88c', 'cf379f68', '/_blob/'];
+const PERSONALES = ['dfd31e02', '4812b0ea', '7b368d87', 'f49ba286', 'b9a1f859', 'a205e88c', 'cf379f68', '/_blob/'];
+/** Ilustraciones fijas del diseño de Aularys: iguales en todas las cuentas, sin lápiz ni personalización (calendario de «Hoy tienes»). */
+const FIJAS = ['8eeaf0fe'];
 export const LOGO = '527617ff';
 /** Lápiz minimalista (Lucide «pencil») para todos los controles de personalización. */
 export const LAPIZ_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
@@ -24,7 +26,7 @@ export const LOGO_NEUTRO = '/brand/aularys.webp';
 const MARCA_PERSONAL = 'La Profe Laury';
 
 const ETIQUETAS: Record<string, string> = {
-  [LOGO]: 'Logo', efe73419: 'Gato astronauta', dfd31e02: 'Ilustración de acceso', '8eeaf0fe': 'Ilustración de «Hoy tienes»',
+  [LOGO]: 'Logo', efe73419: 'Gato astronauta', dfd31e02: 'Ilustración de acceso',
   '4812b0ea': 'Banner de frase', '7b368d87': 'Ilustración de lista vacía', f49ba286: 'Ilustración', b9a1f859: 'Ilustración del panel',
   a205e88c: 'Banner de Aula', cf379f68: 'Banner del aula del estudiante', 'blob-aaa026c5': 'Banner de Inicio', 'blob-fb7e1c4d': 'Banner de Clases',
   'blob-70bb88f6': 'Banner de Estudiantes', 'blob-00af2218': 'Banner de Editar estudiante', 'blob-3ddc1971': 'Banner de Scripts',
@@ -32,15 +34,17 @@ const ETIQUETAS: Record<string, string> = {
 };
 
 const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!important}`).join('');
-const CSS_EDITOR = `/* Banner de Aularys: una sola imagen de extremo a extremo. El contenedor toma la proporción de cada imagen (--ar), así
-   que se ve completa: sin franjas, sin recortes y sin deformar. */
+const CSS_EDITOR = `/* Banner de Aularys: una sola imagen de extremo a extremo. El contenedor toma la proporción de cada imagen (--ar): sin
+   franjas ni deformar. Inicio, Clases y Aula usan un encuadre más bajo desde 761 px (--ar-ancho, --pos; ver banners.ts). */
 .ban:has(>img.pe-pred){position:relative;aspect-ratio:auto!important;max-height:none!important;background:#33207f}
-.ban>img.pe-pred{display:block;width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:var(--ar)!important;object-fit:cover!important;object-position:50% 50%!important}
+.ban>img.pe-pred{display:block;width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:var(--ar)!important;object-fit:cover!important;object-position:50% var(--pos,50%)!important}
+@media(min-width:761px){.ban>img.pe-pred{aspect-ratio:var(--ar-ancho)!important}}
 html:not(.pe-editando) .ban:has(>img.pe-oculta){display:none!important}
-.pe-inicio{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#fffffff0;color:#5b1f8e;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 10px #3b0f5f40}
-.pe-inicio svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pe-inicio{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#ffffffd9;color:#5b1f8e;cursor:pointer;box-shadow:0 1px 6px #3b0f5f33}
+.pe-inicio::after{content:'';position:absolute;inset:-6px;border-radius:50%}
+.pe-inicio svg{width:20px;height:20px;fill:currentColor}
 .pe-inicio:hover{background:#fff;color:#43106b}.pe-inicio:focus-visible{outline:3px solid #c49cf3;outline-offset:2px}
-@media(max-width:760px){.pe-inicio{width:40px;padding:0;justify-content:center;right:6px;bottom:6px;opacity:.92}.pe-inicio span{display:none}}
+@media(max-width:760px){.pe-inicio{right:8px;bottom:8px;width:32px;height:32px}}
 .pe-oculta{display:none!important}
 html.pe-editando .pe-oculta{display:revert!important;opacity:.35;outline:2px dashed #5b1f8e}
 html.pe-editando .pe-oculta.pe-fija{display:none!important}
@@ -69,8 +73,8 @@ type Opciones = {
   cfg: () => CfgVisual | undefined; identidad: () => Identidad; onEditar: (r: Ranura) => void;
   /** ¿El plan permite imágenes propias en los banners? Si no, se ven los de Aularys (las propias se conservan guardadas). */
   bannersPropios?: () => boolean;
-  /** Abre el selector del banner de Inicio (todos los planes). */
-  onBannerInicio?: () => void;
+  /** Abre el menú ··· del banner de Inicio (todos los planes). */
+  onBannerInicio?: (boton: HTMLElement) => void;
   /** Qué se puede editar (p. ej. en la vista de estudiante: solo el logo y los banners). */
   editable?: (r: Ranura) => boolean;
 };
@@ -106,7 +110,9 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       const actual = img.getAttribute('src');
       if (img.dataset.peSet !== actual) { delete img.dataset.peSet; if (claveDe(actual)) img.dataset.peOrig = actual!; else delete img.dataset.peOrig; }
       const orig = img.dataset.peOrig; if (!orig) continue;
-      const k = claveDe(orig)!; img.dataset.peClave = k;
+      const k = claveDe(orig)!;
+      if (FIJAS.includes(k)) continue;
+      img.dataset.peClave = k;
       const pred = neutro ? bannerPredeterminado(k, id.inicio) : null;
       let a: AjusteImg | undefined = imgs[k];
       if (pred && (!a?.url || op.bannersPropios?.() === false)) a = undefined;
@@ -120,7 +126,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       if (k === LOGO && src !== orig) img.alt = 'Logo';
       const conPred = !!pred && !a;
       img.classList.toggle('pe-pred', conPred);
-      if (conPred) { if (img.srcset !== pred.srcset) { img.sizes = '(max-width: 760px) 100vw, 85vw'; img.srcset = pred.srcset; } img.alt = pred.alt; img.style.setProperty('--ar', pred.ar); }
+      if (conPred) { if (img.srcset !== pred.srcset) { img.sizes = '(max-width: 760px) 100vw, 85vw'; img.srcset = pred.srcset; } img.alt = pred.alt; img.style.setProperty('--ar', pred.ar); img.style.setProperty('--ar-ancho', pred.arAncho); img.style.setProperty('--pos', pred.pos); }
       else if (img.hasAttribute('srcset')) { img.removeAttribute('srcset'); img.removeAttribute('sizes'); }
       if (img.parentElement?.classList.contains('ban')) botonInicio(img.parentElement, conPred && k === BANNER_INICIO && !!op.onBannerInicio);
       if (a?.url) { img.style.objectFit = a.ajuste || 'cover'; img.style.objectPosition = a.pos || '50% 50%'; img.dataset.peAj = '1'; }
@@ -170,15 +176,15 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
     if (editando) colocarLapices();
   };
 
-  // ---- Botón «Cambiar banner» de Inicio ----
+  // ---- Menú ··· del banner de Inicio ----
   const botonInicio = (ban: HTMLElement, si: boolean) => {
     const ya = ban.querySelector('.pe-inicio');
     if (!si) { ya?.remove(); return; }
     if (ya) return;
     const b = doc.createElement('button'); b.type = 'button'; b.className = 'pe-inicio';
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Cambiar banner</span>';
-    b.title = 'Cambiar el banner de Inicio'; b.setAttribute('aria-label', b.title);
-    b.onclick = () => op.onBannerInicio?.();
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+    b.title = 'Elegir banner de Inicio'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-haspopup', 'menu');
+    b.onclick = () => op.onBannerInicio?.(b);
     ban.appendChild(b);
   };
 

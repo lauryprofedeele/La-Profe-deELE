@@ -61,8 +61,8 @@ chips(list,cur,set){`],
 /* Pantallas bajas (tabletas en horizontal): perfil en una sola fila, con «Cerrar sesión» como icono, para darle más alto a Oliver */
 @media(min-width:761px) and (max-height:760px){.sb .ses-t{flex-wrap:nowrap!important;padding:5px 6px 5px 10px!important}.sb .ses-lo{flex:none;width:40px;min-height:40px!important;padding:0!important;gap:0;justify-content:center;font-size:0!important}.sb .mas{margin-top:2px!important}}
 @media(min-width:761px) and (max-height:680px){.sb{padding-top:4px!important}.sb .sbn{gap:0!important}.sb .sbn>img{width:86px!important;height:60px!important;margin-bottom:0!important}.sb .sbn>hr{margin:2px 0!important}.sb .ses-t{padding:2px 6px 2px 10px!important}.sb .ses-t .av{width:36px!important;height:36px!important}.sb .mas{margin-top:0!important;margin-bottom:-30px!important}}
-/* Tableta en vertical (menú arriba): Oliver a la derecha de la barra, apoyado en su borde inferior */
-@media(min-width:761px) and (max-width:1000px) and (orientation:portrait){.sb{position:relative!important;min-height:170px;box-sizing:border-box}.sb .mas:not(.pe-oculta){display:block!important;position:absolute!important;right:8px;bottom:0;margin:0!important;padding:0!important;width:clamp(112px,calc(100vw - 660px),156px)!important;height:auto!important;max-height:none!important;aspect-ratio:720/780}}
+/* Oliver predeterminado: solo en computador. En pantallas táctiles (tabletas) no se muestra; las imágenes propias y la cuenta de La Profe Laury no cambian */
+@media(hover:none) and (pointer:coarse){html.pe-neutro .sb .mas:not([data-pe-aj]){display:none!important}}
 /* Imagen propia del profesor en el lugar de Oliver: conserva su presentación (sin recorte inferior en pantallas bajas) */
 @media(min-width:761px){.sb .mas[data-pe-aj]{max-height:340px!important}}
 @media(min-width:761px) and (max-height:860px){.sb .mas[data-pe-aj]{margin-bottom:0!important}}
