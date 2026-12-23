@@ -3,12 +3,19 @@ import { BUCKET } from './apariencia';
 import { etiquetaDe, LOGO, type AjusteImg, type Identidad } from '../legacy/identidad';
 
 /**
- * Membresías (migración 0008). El servidor decide siempre: plan efectivo = 'pro_plus' (contratado o durante la prueba
- * gratuita de 14 días desde la creación de la cuenta), 'pro' o 'vencida' (la prueba terminó sin membresía activa).
+ * Membresías (migraciones 0008 y 0011). El servidor decide siempre: plan efectivo = 'pro_plus' (contratado o durante la
+ * prueba gratuita de 14 días desde la creación de la cuenta), 'pro' o 'free' (sin membresía ni prueba vigente: gratuito y
+ * permanente). Lo que incluye cada plan está en la base de datos (private.permisos_plan) y llega en mi_plan().permisos.
  * La interfaz solo refleja lo que devuelve mi_plan(); las funciones del servidor rechazan lo que el plan no permite.
  */
-export type PlanEfectivo = 'pro' | 'pro_plus' | 'vencida';
-export type Membresia = { plan: 'prueba' | 'pro' | 'pro_plus'; efectivo: PlanEfectivo; prueba_hasta: string | null; en_prueba: boolean; solicitada: 'pro' | 'pro_plus' | null; ahora: string };
+export type PlanEfectivo = 'free' | 'pro' | 'pro_plus';
+/** Funciones sujetas al plan (mismas claves que private.permisos_plan). */
+export type Permiso = 'clases' | 'calendario' | 'scripts' | 'aula' | 'pizarra' | 'cuentas_estudiantes' | 'vista_estudiante' | 'personalizar_espacio' | 'panel_estudiante';
+export type Permisos = Record<Permiso, boolean | string> & { estudiantes_max: number | null };
+export type Membresia = { plan: 'prueba' | 'pro' | 'pro_plus'; efectivo: PlanEfectivo; prueba_hasta: string | null; en_prueba: boolean; solicitada: 'pro' | 'pro_plus' | null; ahora: string; permisos: Permisos };
+
+/** ¿El plan incluye esta función? (la pizarra «basica» no cuenta como completa). Sin datos: no. */
+export const puede = (m: Membresia | null | undefined, p: Permiso) => { const v = m?.permisos?.[p]; return v === true || v === 'completa'; };
 
 /** Personalización del panel del estudiante: imágenes en «acceso-publico/<profesor>/panel-…». */
 export type PanelEstudiante = { imgs?: Record<string, AjusteImg> };

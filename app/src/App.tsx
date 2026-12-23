@@ -11,7 +11,7 @@ import { RESERVADOS, construirRuta, leerRuta, slugValido, sugerirSlug } from './
 import { usuarioValido } from './acceso/usuario';
 import { nubeEstudiante, nubeLocal, nubeSupabase, type Nube } from './legacy/store';
 import { gestorEstudiantesLocal, type GestorEstudiantes } from './acceso/estudiantes';
-import { cargarMembresia, conPanel, diasDePrueba, gestorPanel, type Membresia, type PanelEstudiante } from './acceso/membresia';
+import { cargarMembresia, conPanel, diasDePrueba, gestorPanel, puede, type Membresia, type PanelEstudiante } from './acceso/membresia';
 import type { Identidad } from './legacy/identidad';
 
 /** La pantalla de acceso usa la apariencia del profesor cuyo identificador está en la dirección (o la predeterminada). */
@@ -167,7 +167,7 @@ function ConNube({ session }: { session: Session }) {
     if (r.resto[0] === 'estudiante' && r.resto[1] === DEMO) history.replaceState(null, '', construirRuta(perfil.slug, ['inicio']));
     fijarDireccion(perfil.slug);
     return {
-      onVistaEstudiante: abrirVista,
+      onVistaEstudiante: puede(perfil.membresia, 'vista_estudiante') ? abrirVista : undefined,
       slug: perfil.slug, area: 'profe',
       disponible: async (s) => { const r = await supabase!.rpc('slug_disponible', { s }); if (r.error) throw r.error; return !!r.data; },
       cambiarSlug: async (s) => { const r = await supabase!.rpc('cambiar_slug', { s }); if (r.error) throw r.error; return r.data as string; },
@@ -185,7 +185,6 @@ function ConNube({ session }: { session: Session }) {
   if (perfil === 'error') return <Marco><h1>No se pudo abrir tu espacio</h1><p>Revisa tu conexión e inténtalo de nuevo.</p><button className="btn" onClick={() => location.reload()}>Reintentar</button></Marco>;
   if (perfil === 'sin-perfil') return <SinAcceso onSalir={salir} texto="Esta cuenta todavía no tiene un espacio en Aularys." />;
   if (perfil.rol === 'student') return <AreaEstudiante perfil={perfil} onSalir={salir} />;
-  if (perfil.membresia?.efectivo === 'vencida') return <PantallaMembresia membresia={perfil.membresia} onSalir={salir} />;
   if (vista && perfil.slug) return <VistaEstudiante datos={vista} slug={perfil.slug} uid={session.user.id} membresia={perfil.membresia ?? null} onVolver={cerrarVista} />;
   return <LegacyApp nube={nube!} onSalir={salir} espacio={espacio!} />;
 }
@@ -239,40 +238,6 @@ function VistaEstudiante({ datos, slug, uid, membresia, onVolver }: { datos: Vis
     };
   }, [datos, slug, uid, membresia, base, onVolver]);
   return <LegacyApp nube={nube} onSalir={onVolver} espacio={espacio} />;
-}
-
-/**
- * La prueba gratuita terminó y no hay membresía activa: hay que elegir una para continuar. Los datos y la
- * personalización se conservan intactos. La elección queda registrada en el servidor (elegir_membresia) y se activa
- * al confirmar el pago; el plan nunca lo cambia la app.
- */
-function PantallaMembresia({ membresia, onSalir }: { membresia: Membresia; onSalir: () => void }) {
-  const [elegida, setElegida] = useState(membresia.solicitada);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState('');
-  const elegir = async (m: 'pro' | 'pro_plus') => {
-    setOcupado(true); setError('');
-    const r = await supabase!.rpc('elegir_membresia', { m });
-    setOcupado(false);
-    if (r.error) setError('No se pudo registrar tu elección. Inténtalo de nuevo.'); else setElegida(m);
-  };
-  return (
-    <Marco>
-      <h1>Tu prueba gratuita terminó</h1>
-      <p>Disfrutaste de 14 días de Aularys con todas las funciones de Pro Plus. Para seguir usando tu espacio, elige tu membresía. Tus estudiantes, clases y personalizaciones se conservan.</p>
-      <div className="mb-planes">
-        <button type="button" className={`mb-plan ${elegida === 'pro' ? 'mb-elegido' : ''}`} disabled={ocupado} onClick={() => elegir('pro')}>
-          <strong>Pro</strong><span>Todas las herramientas para tus clases y la vista de estudiante.</span>
-        </button>
-        <button type="button" className={`mb-plan ${elegida === 'pro_plus' ? 'mb-elegido' : ''}`} disabled={ocupado} onClick={() => elegir('pro_plus')}>
-          <strong>Pro Plus</strong><span>Todo lo de Pro y, además, tu logo y tus banners en el panel de tus estudiantes.</span>
-        </button>
-      </div>
-      {elegida && <p className="ok">Elegiste <b>{elegida === 'pro_plus' ? 'Pro Plus' : 'Pro'}</b>. Tu membresía se activará en cuanto se confirme el pago.</p>}
-      {error && <p className="err">{error}</p>}
-      <button className="btn sec" onClick={onSalir}>Cerrar sesión</button>
-    </Marco>
-  );
 }
 
 function SinAcceso({ texto, onSalir }: { texto: string; onSalir: () => void }) {
