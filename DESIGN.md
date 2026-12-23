@@ -75,7 +75,7 @@ Estilo de referencia: los planetas de la Biblioteca de clases y Oliver.
 - Banners propios (Pro Plus): se ajustan arrastrando la imagen y con zoom sobre una vista previa con la proporción real (`Encuadre.tsx`).
 - Logo predeterminado: dibujo de unos 125–150 px de ancho en la barra lateral y 82 px en móvil; los logos propios no cambian de tamaño.
 - Ícono oficial: `public/favicon.ico` y `public/brand/iconos/` (A con anillo). No redibujar ni recortar; al cambiarlo, subir `?v=` en `index.html` y `manifest.webmanifest`.
-- Banner de frase de Inicio: predeterminado `banners/frase.webp`, en el mismo espacio que el de La Profe Laury (1400:291).
+- Banner de frase de Inicio: predeterminado `banners/frase.webp`, completo y sin recorte; el espacio es 2000:479 en todas las cuentas (el original de La Profe Laury se ve entero, con su cielo continuado arriba).
 - Logo y Oliver propios: mismo editor de encuadre, sobre fondo transparente; parten de la imagen completa.
 - Ilustraciones fijas (calendario de «Hoy tienes»): iguales en todas las cuentas, sin edición.
 - Personajes 3D: Oliver acompaña a profesores; Pelusa (`b9a1f859-pelusa-3d.webp`), a estudiantes, sobre tarjeta lila. Fondo transparente, sin halos.

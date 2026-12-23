@@ -45,7 +45,10 @@ const CSS_EDITOR = `/* Banner de Aularys: una sola imagen de extremo a extremo. 
 /* Banner propio con encuadre guardado: mismo cálculo que la vista previa del editor (Encuadre.tsx) en todas las pantallas. */
 .ban:has(>img.pe-enc){position:relative;aspect-ratio:var(--enc)!important;height:auto!important;max-height:none!important;overflow:hidden;background:#efe4fb}
 .ban>img.pe-enc{position:absolute!important;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;object-fit:contain!important;transform:scale(var(--z));transform-origin:var(--enc-p);object-position:var(--enc-p)!important}
-/* Banner de frase de Aularys: ocupa el mismo espacio que el de La Profe Laury. */
+/* Banner de frase: mismo espacio (2000:479) en todas las cuentas. El original de La Profe Laury (1400×291) se ve entero, apoyado
+   abajo; detrás, la continuación de su cielo lila rellena los píxeles de arriba. */
+img.frs{aspect-ratio:2000/479}
+img.frs[src*="4812b0ea"]{object-fit:contain;object-position:50% 100%;background:url(/brand/assets/frase-laury-borde.webp) center/100% 100% no-repeat}
 img.frs.pe-pred{aspect-ratio:var(--ar-ancho);object-fit:cover;object-position:50% var(--pos,50%)}
 /* Banner de frase, logo y Oliver propios con encuadre guardado: se pintan como fondo (ver pintar). */
 img.pe-enc-f.pe-enc-f.pe-enc-f{object-position:-200vw 0!important;background-repeat:no-repeat!important}

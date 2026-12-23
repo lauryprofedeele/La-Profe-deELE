@@ -10,7 +10,7 @@ const AR: Record<string, string> = {
   scripts: '2000/510', 'editar-scripts': '2000/433', busqueda: '2000/444', ajustes: '2000/454', calendario: '2000/466', frase: '2000/479',
 };
 /** Tamaño estándar de los banners (ancho / alto): el mismo en todas las secciones, salvo Aula y el Inicio de La Profe Laury. */
-const ESTANDAR = 4.4, INICIO = ESTANDAR, INICIO_LAURY = 1800 / 380, AULA = 3.8, FRASE = 1400 / 291;
+const ESTANDAR = 4.4, INICIO = ESTANDAR, INICIO_LAURY = 1800 / 380, AULA = 3.8, FRASE = 2000 / 479;
 /** Encuadre vertical de los predeterminados en tableta y computador: deja completos el título y los gatitos (50 % si no aparece).
  *  Aula se recorta solo por abajo (escritorio): el tablero queda completo. En móvil se ven enteros, salvo Inicio, que usa el
  *  mismo encuadre en todas las pantallas: recorta sobre todo por arriba y deja completos el texto, Oliver y Pelusa. */
@@ -27,7 +27,7 @@ const PRED: Record<string, [archivo: string, alt: string]> = {
   'blob-8a429f9b': ['calendario', 'Calendario'],
   'blob-6524ac86': ['busqueda', 'Búsqueda'],
   'blob-23f35c93': ['ajustes', 'Ajustes del perfil'],
-  '4812b0ea': ['frase', 'Cada estudiante trae nuevas perspectivas que nos hacen crecer.'], // BANNER_FRASE: mismo espacio que en el panel de La Profe Laury
+  '4812b0ea': ['frase', 'Cada estudiante trae nuevas perspectivas que nos hacen crecer.'], // BANNER_FRASE: imagen completa; mismo espacio en todas las cuentas
 };
 export const BANNER_INICIO = 'blob-aaa026c5';
 export const VERSIONES_INICIO: { id: VersionInicio; nombre: string; archivo: string }[] = [
