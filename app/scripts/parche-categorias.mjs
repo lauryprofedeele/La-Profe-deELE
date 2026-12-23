@@ -74,6 +74,16 @@ chips(list,cur,set){`],
 @media(min-width:761px) and (max-height:860px){.sb .mas[data-pe-aj]{margin-bottom:0!important}}
 /* Pelusa 3D (fondo transparente) en el panel del estudiante: conserva la tarjeta lila de la ilustración anterior */
 .ae-pl{background:linear-gradient(#f8f0ff,#e6d6fb)}
+/* Barra lateral del estudiante (la única con .ae-logo): un 9 % más ancha que la original (clamp(180px,15vw,210px)); el contenido ocupa el resto */
+@media(min-width:761px){.ae-lay:has(.ae-logo){grid-template-columns:clamp(196px,16.35vw,229px) minmax(0,1fr)}.ae-logo~.ae-ni{gap:12px;padding-left:14px}}
+/* Su logo: presencia similar a la del panel del profesor. Los propios se ven enteros; en el de Aularys se recorta solo el margen vacío del archivo */
+.ae-logo .ses-logo{max-height:104px;margin:0 auto}
+html.pe-neutro .ae-logo .ses-logo:not([data-pe-aj]){width:160px;height:62px;object-fit:cover;object-position:center;margin:8px auto}
+/* Nombre del estudiante: siempre dentro de la tarjeta, con puntos suspensivos. Completo al pasar el cursor (title) o al tocarlo (globo) */
+.ae-ses,.ses-s{position:relative}.ae-ses>.row{width:100%;min-width:0}
+.th-nom{flex:1 1 0;min-width:0;border-radius:8px;outline-offset:2px}.ses-s .th-nom{flex-basis:140px}
+.th-nom:focus-visible{outline:3px solid #b98be0}
+.th-nom:focus::after{content:attr(title);position:absolute;z-index:5;left:8px;right:8px;bottom:calc(100% - 4px);padding:8px 12px;border-radius:12px;background:#3b0f5f;color:#fff;font-weight:700;font-size:14px;line-height:1.35;overflow-wrap:anywhere;box-shadow:0 6px 18px #3b0f5f40}
 /* Biblioteca de clases: encabezado y botón para organizar categorías */
 .cl-cats{align-items:center;gap:10px;margin:4px 0 12px;flex-wrap:wrap}.cl-cats h2{margin:0}.cl-cats-ed{margin-left:auto}
 /* Ilustraciones de categoría (public/ilus) en el lugar del planeta */
@@ -92,7 +102,8 @@ chips(list,cur,set){`],
 
 /** Textos que aparecen más de una vez. */
 export function textosCategorias(html) {
-  for (const [a, b] of [['← Niveles</button>', '← Biblioteca</button>'], ['＋ Agregar clase a este nivel', '＋ Agregar clase a esta categoría'], ['Aún no tienes clases cargadas en este nivel', 'Aún no tienes clases en esta categoría']]) {
+  const NOMBRE = '<div class="th-nom" tabindex="0" title="{{auth.sName}}"><b>{{auth.sName}}</b>'; // nombre del estudiante: ver .th-nom
+  for (const [a, b] of [['<div style="min-width:0;flex:1 1 140px"><b>{{auth.sName}}</b>', NOMBRE], ['<div style="min-width:0"><b>{{auth.sName}}</b>', NOMBRE], ['← Niveles</button>', '← Biblioteca</button>'], ['＋ Agregar clase a este nivel', '＋ Agregar clase a esta categoría'], ['Aún no tienes clases cargadas en este nivel', 'Aún no tienes clases en esta categoría']]) {
     if (html.split(a).length < 2) { console.error('Parche de categorías no aplicable: ' + a); process.exit(1); }
     html = html.split(a).join(b);
   }
