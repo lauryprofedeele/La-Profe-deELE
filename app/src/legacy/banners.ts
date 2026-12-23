@@ -7,7 +7,7 @@ export type VersionInicio = '1' | '2';
 /** Proporción real de cada archivo (ancho / alto), para reservar el alto y mostrar la imagen completa. */
 const AR: Record<string, string> = {
   inicio: '2000/644', inicio2: '2000/658', aula: '2000/593', clases: '2000/591', estudiantes: '2000/424', 'editar-estudiante': '2000/465',
-  scripts: '2000/510', 'editar-scripts': '2000/433', busqueda: '2000/444', ajustes: '2000/454',
+  scripts: '2000/510', 'editar-scripts': '2000/433', busqueda: '2000/444', ajustes: '2000/454', calendario: '2000/466',
 };
 const PRED: Record<string, [archivo: string, alt: string]> = {
   'blob-aaa026c5': ['inicio', 'Bienvenido a tu espacio de enseñanza'],
@@ -18,6 +18,7 @@ const PRED: Record<string, [archivo: string, alt: string]> = {
   'blob-00af2218': ['editar-estudiante', 'Editar estudiante'],
   'blob-3ddc1971': ['scripts', 'Scripts'],
   'blob-5fe1ae9f': ['editar-scripts', 'Editar scripts'],
+  'blob-8a429f9b': ['calendario', 'Calendario'],
   'blob-6524ac86': ['busqueda', 'Búsqueda'],
   'blob-23f35c93': ['ajustes', 'Ajustes del perfil'],
 };

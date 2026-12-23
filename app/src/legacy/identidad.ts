@@ -28,7 +28,7 @@ const ETIQUETAS: Record<string, string> = {
   '4812b0ea': 'Banner de frase', '7b368d87': 'Ilustración de lista vacía', f49ba286: 'Ilustración', b9a1f859: 'Ilustración del panel',
   a205e88c: 'Banner de Aula', cf379f68: 'Banner del aula del estudiante', 'blob-aaa026c5': 'Banner de Inicio', 'blob-fb7e1c4d': 'Banner de Clases',
   'blob-70bb88f6': 'Banner de Estudiantes', 'blob-00af2218': 'Banner de Editar estudiante', 'blob-3ddc1971': 'Banner de Scripts',
-  'blob-5fe1ae9f': 'Banner de Editar scripts', 'blob-6524ac86': 'Banner de Búsqueda', 'blob-23f35c93': 'Banner de Ajustes', avatar: 'Foto del menú',
+  'blob-8a429f9b': 'Banner de Calendario', 'blob-5fe1ae9f': 'Banner de Editar scripts', 'blob-6524ac86': 'Banner de Búsqueda', 'blob-23f35c93': 'Banner de Ajustes', avatar: 'Foto del menú',
 };
 
 const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!important}`).join('');
