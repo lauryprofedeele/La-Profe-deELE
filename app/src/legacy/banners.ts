@@ -4,6 +4,11 @@
  * Clave = ranura de la app original (ver `claveDe` en identidad.ts). Archivos en public/banners (2000 y 1000 px).
  */
 export type VersionInicio = '1' | '2';
+/** Proporción real de cada archivo (ancho / alto), para reservar el alto y mostrar la imagen completa. */
+const AR: Record<string, string> = {
+  inicio: '2000/644', inicio2: '2000/658', aula: '2000/593', clases: '2000/591', estudiantes: '2000/424', 'editar-estudiante': '2000/465',
+  scripts: '2000/510', 'editar-scripts': '2000/433', busqueda: '2000/444', ajustes: '2000/454',
+};
 const PRED: Record<string, [archivo: string, alt: string]> = {
   'blob-aaa026c5': ['inicio', 'Bienvenido a tu espacio de enseñanza'],
   a205e88c: ['aula', 'Aula'],
@@ -24,5 +29,5 @@ export const VERSIONES_INICIO: { id: VersionInicio; nombre: string; archivo: str
 export function bannerPredeterminado(clave: string, inicio?: VersionInicio) {
   const p = PRED[clave]; if (!p) return null;
   const n = clave === BANNER_INICIO && inicio === '2' ? 'inicio2' : p[0];
-  return { src: `/banners/${n}.webp`, chico: `/banners/${n}-1000.webp`, srcset: `/banners/${n}-1000.webp 1000w, /banners/${n}.webp 2000w`, alt: p[1] };
+  return { src: `/banners/${n}.webp`, ar: AR[n], srcset: `/banners/${n}-1000.webp 1000w, /banners/${n}.webp 2000w`, alt: p[1] };
 }

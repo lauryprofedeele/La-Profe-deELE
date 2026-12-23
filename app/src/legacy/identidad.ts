@@ -32,10 +32,10 @@ const ETIQUETAS: Record<string, string> = {
 };
 
 const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!important}`).join('');
-const CSS_EDITOR = `/* Banner de Aularys: siempre entero (sin deformar ni recortar); si sobra ancho, el mismo banner difuminado detrás. */
-.ban:has(>img.pe-pred){position:relative;isolation:isolate;aspect-ratio:auto!important;max-height:none!important;background:#33207f}
-.ban:has(>img.pe-pred)::before{content:'';position:absolute;inset:-24px;z-index:-1;background:var(--bi) center/cover;filter:blur(16px)}
-.ban>img.pe-pred{width:100%!important;height:auto!important;max-height:max(150px,34vh)!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:50% 50%!important}
+const CSS_EDITOR = `/* Banner de Aularys: una sola imagen de extremo a extremo. El contenedor toma la proporción de cada imagen (--ar), así
+   que se ve completa: sin franjas, sin recortes y sin deformar. */
+.ban:has(>img.pe-pred){position:relative;aspect-ratio:auto!important;max-height:none!important;background:#33207f}
+.ban>img.pe-pred{display:block;width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:var(--ar)!important;object-fit:cover!important;object-position:50% 50%!important}
 html:not(.pe-editando) .ban:has(>img.pe-oculta){display:none!important}
 .pe-inicio{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#fffffff0;color:#5b1f8e;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 10px #3b0f5f40}
 .pe-inicio svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -120,7 +120,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       if (k === LOGO && src !== orig) img.alt = 'Logo';
       const conPred = !!pred && !a;
       img.classList.toggle('pe-pred', conPred);
-      if (conPred) { if (img.srcset !== pred.srcset) { img.sizes = '(max-width: 760px) 100vw, 85vw'; img.srcset = pred.srcset; } img.alt = pred.alt; }
+      if (conPred) { if (img.srcset !== pred.srcset) { img.sizes = '(max-width: 760px) 100vw, 85vw'; img.srcset = pred.srcset; } img.alt = pred.alt; img.style.setProperty('--ar', pred.ar); }
       else if (img.hasAttribute('srcset')) { img.removeAttribute('srcset'); img.removeAttribute('sizes'); }
       if (img.parentElement?.classList.contains('ban')) botonInicio(img.parentElement, conPred && k === BANNER_INICIO && !!op.onBannerInicio);
       if (a?.url) { img.style.objectFit = a.ajuste || 'cover'; img.style.objectPosition = a.pos || '50% 50%'; img.dataset.peAj = '1'; }
@@ -128,10 +128,10 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       img.classList.toggle('pe-oculta', ocultar);
       // Lo que no se puede editar aquí (p. ej. en la vista de estudiante) sigue oculto también al personalizar.
       img.classList.toggle('pe-fija', ocultar && !!op.editable && !op.editable({ tipo: 'img', clave: k, etiqueta: '', actual: '', forma: 'img' }));
-      // Fondo difuminado de los banners (variable --bi en el contenedor).
+      // Variable --bi (imagen de fondo de la app original): con banner de Aularys no hay imagen duplicada detrás.
       const cont = img.parentElement?.closest<HTMLElement>('[style*="--bi"], .ban');
       if (cont) {
-        if (a?.url || ocultar || conPred) { cont.style.setProperty('--bi', a?.url ? `url("${a.url}")` : conPred ? `url("${pred.chico}")` : 'none'); cont.dataset.peBi = '1'; }
+        if (a?.url || ocultar || conPred) { cont.style.setProperty('--bi', a?.url ? `url("${a.url}")` : 'none'); cont.dataset.peBi = '1'; }
         else if (cont.dataset.peBi) { cont.style.setProperty('--bi', `url(${orig})`); delete cont.dataset.peBi; }
       }
     }
