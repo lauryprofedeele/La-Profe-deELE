@@ -12,7 +12,7 @@ export type CfgVisual = { marca?: string; pub?: string; name?: string; photo?: s
 export type AjusteImg = { url?: string; oculto?: boolean; ajuste?: 'cover' | 'contain'; pos?: string; /** Solo banners ajustados con el editor de encuadre: zoom respecto a la imagen completa (≥ 1). Sin él, la imagen se muestra como antes. */ zoom?: number };
 export type Identidad = { imgs?: Record<string, AjusteImg>; textos?: { nombre?: string }; /** Banner de Inicio de Aularys elegido (todos los planes). */ inicio?: VersionInicio };
 export type Ranura =
-  | { tipo: 'img'; clave: string; etiqueta: string; actual: string; forma: 'img' | 'avatar'; /** Al quitar la imagen propia vuelve el banner de Aularys. */ predeterminado?: boolean; /** Banner: proporción (ancho / alto) del espacio donde se muestra. */ proporcion?: number; /** Encuadre vertical oficial (%) si se ve el banner de Aularys. */ encuadreY?: number }
+  | { tipo: 'img'; clave: string; etiqueta: string; actual: string; forma: 'img' | 'avatar'; /** Al quitar la imagen propia vuelve el banner de Aularys. */ predeterminado?: boolean; /** Proporción (ancho / alto) del espacio donde se muestra. */ proporcion?: number; /** Logo u Oliver: fondo transparente, y se parte de la imagen completa. */ suelta?: boolean; /** Encuadre vertical oficial (%) si se ve el banner de Aularys. */ encuadreY?: number }
   | { tipo: 'texto'; clave: 'nombre'; etiqueta: string; valor: string };
 
 /** Imágenes personales de La Profe Laury dentro de legacy/assets (por fragmento del nombre). */
@@ -20,6 +20,9 @@ const PERSONALES = ['dfd31e02', '4812b0ea', '7b368d87', 'f49ba286', 'b9a1f859', 
 /** Ilustraciones fijas del diseño de Aularys: iguales en todas las cuentas, sin lápiz ni personalización (calendario de «Hoy tienes»). */
 const FIJAS = ['8eeaf0fe'];
 export const LOGO = '527617ff';
+const OLIVER = 'efe73419';
+/** Proporción del espacio donde se ajusta una imagen sin marco: el logo (hueco del menú) y Oliver (cuadrado, como el original). */
+const SUELTAS: Record<string, number> = { [LOGO]: 464 / 328, [OLIVER]: 1 };
 /** Lápiz minimalista (Lucide «pencil») para todos los controles de personalización. */
 export const LAPIZ_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
 export const LOGO_NEUTRO = '/brand/aularys.webp';
@@ -42,8 +45,14 @@ const CSS_EDITOR = `/* Banner de Aularys: una sola imagen de extremo a extremo. 
 /* Banner propio con encuadre guardado: mismo cálculo que la vista previa del editor (Encuadre.tsx) en todas las pantallas. */
 .ban:has(>img.pe-enc){position:relative;aspect-ratio:var(--enc)!important;height:auto!important;max-height:none!important;overflow:hidden;background:#efe4fb}
 .ban>img.pe-enc{position:absolute!important;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;object-fit:contain!important;transform:scale(var(--z));transform-origin:var(--enc-p);object-position:var(--enc-p)!important}
-/* Banner de frase con encuadre guardado: no tiene marco, así que la imagen se pinta como fondo con la misma posición y zoom. */
-img.pe-enc-f{display:block;width:100%!important;height:auto!important;aspect-ratio:var(--enc)!important;object-fit:contain;object-position:-200vw 0!important;background-color:#efe4fb;background-repeat:no-repeat}
+/* Banner de frase de Aularys: ocupa el mismo espacio que el de La Profe Laury. */
+img.frs.pe-pred{aspect-ratio:var(--ar-ancho);object-fit:cover;object-position:50% var(--pos,50%)}
+/* Banner de frase, logo y Oliver propios con encuadre guardado: se pintan como fondo (ver pintar). */
+img.pe-enc-f.pe-enc-f.pe-enc-f{object-position:-200vw 0!important;background-repeat:no-repeat!important}
+img.pe-enc-f{aspect-ratio:var(--enc)}
+img.frs.pe-enc-f{display:block;width:100%!important;height:auto!important;background-color:#efe4fb!important}
+.sb img.mas.pe-enc-f{margin-bottom:0!important;aspect-ratio:auto}
+.mtop img.mtop-l.pe-enc-f{height:34px;width:auto;max-width:none}
 html:not(.pe-editando) .ban:has(>img.pe-oculta){display:none!important}
 .pe-inicio{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#ffffffd9;color:#5b1f8e;cursor:pointer;box-shadow:0 1px 6px #3b0f5f33}
 .pe-inicio::after{content:'';position:absolute;inset:-6px;border-radius:50%}
@@ -131,7 +140,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       if (k === LOGO && src !== orig) img.alt = 'Logo';
       const conPred = !!pred && !a;
       img.classList.toggle('pe-pred', conPred);
-      if (conPred) { if (img.srcset !== pred.srcset) { img.sizes = '(max-width: 760px) 100vw, 85vw'; img.srcset = pred.srcset; } img.alt = pred.alt; img.style.setProperty('--ar', pred.ar); img.style.setProperty('--ar-ancho', pred.arAncho); img.style.setProperty('--pos', pred.pos); }
+      if (conPred) { if (img.srcset !== pred.srcset) { img.sizes = pred.sizes; img.srcset = pred.srcset; } img.alt = pred.alt; img.style.setProperty('--ar', pred.ar); img.style.setProperty('--ar-ancho', pred.arAncho); img.style.setProperty('--pos', pred.pos); }
       else if (img.hasAttribute('srcset')) { img.removeAttribute('srcset'); img.removeAttribute('sizes'); }
       if (img.parentElement?.classList.contains('ban')) botonInicio(img.parentElement, conPred && k === BANNER_INICIO && !!op.onBannerInicio);
       if (a?.url) { img.style.objectFit = a.ajuste || 'cover'; img.style.objectPosition = a.pos || '50% 50%'; img.dataset.peAj = '1'; }
@@ -139,7 +148,8 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       const enc = !!a?.url && !!a.zoom && !!img.parentElement?.classList.contains('ban');
       img.classList.toggle('pe-enc', enc);
       if (enc) { img.style.setProperty('--z', String(a!.zoom)); img.style.setProperty('--enc-p', a!.pos || '50% 50%'); img.parentElement!.style.setProperty('--enc', String(proporcionBanner(k, !neutro))); }
-      encuadreFrase(img, a?.url && a.zoom && k === BANNER_FRASE ? a : undefined);
+      const suelto = SUELTAS[k] ?? (k === BANNER_FRASE ? proporcionBanner(k) : 0);
+      if (suelto) encuadrarSuelta(img, a?.url && a.zoom ? a : undefined, suelto, k === OLIVER);
       img.classList.toggle('pe-oculta', ocultar);
       // Lo que no se puede editar aquí (p. ej. en la vista de estudiante) sigue oculto también al personalizar.
       img.classList.toggle('pe-fija', ocultar && !!op.editable && !op.editable({ tipo: 'img', clave: k, etiqueta: '', actual: '', forma: 'img' }));
@@ -185,18 +195,29 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
     if (editando) colocarLapices();
   };
 
-  const fondoFrase = new WeakMap<HTMLImageElement, AjusteImg>(); // evita repintar la misma imagen en cada cambio de la página
-  /** Mismo cálculo que `.pe-enc`: tamaño = imagen completa × zoom. Necesita las medidas reales; al cargar la imagen se repite. */
-  const encuadreFrase = (img: HTMLImageElement, a?: AjusteImg) => {
-    if (!a) { if (img.classList.contains('pe-enc-f')) { img.classList.remove('pe-enc-f'); img.style.background = ''; } return; }
-    const espacio = proporcionBanner(BANNER_FRASE), r = img.complete && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0;
-    img.style.setProperty('--enc', String(espacio));
-    if (!r) { img.addEventListener('load', programar, { once: true }); return; }
-    if (fondoFrase.get(img) === a && img.classList.contains('pe-enc-f')) return;
-    fondoFrase.set(img, a);
-    img.style.backgroundImage = `url("${a.url}")`; img.style.backgroundPosition = a.pos || '50% 50%';
-    img.style.backgroundSize = `${Math.min(1, r / espacio) * a.zoom! * 100}% ${Math.min(1, espacio / r) * a.zoom! * 100}%`;
-    img.classList.add('pe-enc-f');
+  // ---- Encuadre de imágenes sin marco propio (banner de frase, logo y Oliver) ----
+  // Mismo cálculo que `.pe-enc` y que la vista previa: la imagen se pinta como fondo dentro de un espacio de proporción fija,
+  // que se ajusta al hueco disponible (el de Oliver cambia con el alto de la pantalla).
+  type Pintado = { a: AjusteImg; espacio: number; abajo: boolean; ancho: number; alto: number };
+  const pintados = new WeakMap<Element, Pintado>();
+  const pintar = (img: HTMLImageElement) => {
+    const p = pintados.get(img), W = img.clientWidth, H = img.clientHeight; if (!p || !W || !H || (p.ancho === W && p.alto === H)) return;
+    p.ancho = W; p.alto = H;
+    const r = img.naturalWidth / img.naturalHeight, [px, py] = (p.a.pos || '50% 50%').split(' ').map((v) => parseFloat(v) / 100);
+    const fw = Math.min(W, H * p.espacio), fh = fw / p.espacio, ox = (W - fw) / 2, oy = p.abajo ? H - fh : (H - fh) / 2;
+    const iw = fw * Math.min(1, r / p.espacio) * p.a.zoom!, ih = iw / r;
+    img.style.backgroundSize = `${iw}px ${ih}px`; img.style.backgroundPosition = `${ox + (fw - iw) * px}px ${oy + (fh - ih) * py}px`;
+    img.style.clipPath = ox > 0.5 || oy > 0.5 ? `inset(${oy}px ${ox}px ${H - oy - fh}px ${ox}px)` : '';
+  };
+  const medidas = new (doc.defaultView as unknown as typeof globalThis).ResizeObserver((es) => es.forEach((e) => pintar(e.target as HTMLImageElement)));
+  const encuadrarSuelta = (img: HTMLImageElement, a: AjusteImg | undefined, espacio: number, abajo: boolean) => {
+    const ya = pintados.get(img);
+    if (!a) { if (ya) { pintados.delete(img); medidas.unobserve(img); img.classList.remove('pe-enc-f'); img.style.background = img.style.clipPath = ''; } return; }
+    if (ya?.a === a) return; // evita repintar la misma imagen en cada cambio de la página
+    if (!img.complete || !img.naturalHeight) { img.addEventListener('load', programar, { once: true }); return; }
+    pintados.set(img, { a, espacio, abajo, ancho: 0, alto: 0 });
+    img.style.setProperty('--enc', String(espacio)); img.style.backgroundImage = `url("${a.url}")`;
+    img.classList.add('pe-enc-f'); medidas.unobserve(img); medidas.observe(img); pintar(img);
   };
 
   // ---- Menú ··· del banner de Inicio ----
@@ -221,7 +242,8 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       const k = el.dataset.peClave!;
       const forma = el.tagName === 'IMG' ? 'img' : 'avatar';
       objetivos.push({ el, r: { tipo: 'img', clave: k, etiqueta: etiquetaDe(k), actual: el.tagName === 'IMG' && !el.classList.contains('pe-oculta') ? ruta(el.getAttribute('src') || '') : '', forma,
-        proporcion: k === BANNER_FRASE || el.parentElement?.classList.contains('ban') ? proporcionBanner(k, esCuentaLaury(op.cfg())) : undefined,
+        suelta: k in SUELTAS,
+        proporcion: SUELTAS[k] ? SUELTAS[k] : k === BANNER_FRASE || el.parentElement?.classList.contains('ban') ? proporcionBanner(k, esCuentaLaury(op.cfg())) : undefined,
         encuadreY: el.classList.contains('pe-pred') ? parseFloat(el.style.getPropertyValue('--pos')) : undefined, predeterminado: !esCuentaLaury(op.cfg()) && !!bannerPredeterminado(k) } });
     }
     // El nombre y la foto del profesor no tienen lápiz: se cambian solo en Ajustes › Perfil y cuenta.
@@ -262,7 +284,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       if (si) intervalo = window.setInterval(alMover, 400); else capa.replaceChildren();
       aplicar();
     },
-    detener() { obs.disconnect(); window.clearInterval(intervalo); capa.remove(); base.remove(); estiloNeutro?.remove(); },
+    detener() { obs.disconnect(); medidas.disconnect(); window.clearInterval(intervalo); capa.remove(); base.remove(); estiloNeutro?.remove(); },
   };
 }
 

@@ -1,26 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Encuadre de un banner: posición (0–100 %) y zoom respecto a la imagen completa (1 = se ve entera). */
+/** Encuadre de un banner, del logo o de Oliver: posición (0–100 %) y zoom respecto a la imagen completa (1 = se ve entera). */
 export type Marco = { x: number; y: number; zoom: number };
 const entre = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const corto = (v: number) => Math.round(v * 100) / 100;
 /** Zoom mínimo que llena todo el espacio (redondeado hacia arriba para no dejar una línea vacía). */
 export const zoomLleno = (imagen: number, espacio: number) => Math.ceil(Math.max(imagen / espacio, espacio / imagen) * 1000) / 1000;
 
-type Props = { src: string; espacio: number; marco: Marco | null; /** Posición guardada con el editor anterior. */ inicial: Marco | null; /** Posición vertical del encuadre original. */ originalY?: number; onMarco: (m: Marco) => void; onError: () => void };
+type Props = { src: string; espacio: number; marco: Marco | null; /** Posición guardada con el editor anterior. */ inicial: Marco | null; /** Posición vertical del encuadre original. */ originalY?: number; /** Logo u Oliver: la imagen original se ve entera y el fondo es transparente. */ suelta?: boolean; onMarco: (m: Marco, manual: boolean) => void; onError: () => void };
 
 /** Ajuste de un banner como una foto de portada: se arrastra con el ratón o el dedo y se amplía con el control de zoom. */
-export default function Encuadre({ src, espacio, marco, inicial, originalY = 50, onMarco, onError }: Props) {
+export default function Encuadre({ src, espacio, marco, inicial, originalY = 50, suelta = false, onMarco, onError }: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const [img, setImg] = useState(0); // ancho / alto de la imagen
   const dedos = useRef(new Map<number, { x: number; y: number }>());
   const lleno = img ? zoomLleno(img, espacio) : 1, max = lleno * 4;
-  const m = marco ?? { x: 50, y: originalY, zoom: lleno };
+  const base = (r: number) => (suelta ? 1 : zoomLleno(r, espacio));
+  const m = marco ?? { x: 50, y: originalY, zoom: suelta ? 1 : lleno };
   const vivo = useRef(m); vivo.current = m;
   const poner = (c: Partial<Marco>) => {
     const n = { ...vivo.current, ...c };
     vivo.current = { x: corto(entre(n.x, 0, 100)), y: corto(entre(n.y, 0, 100)), zoom: Math.round(entre(n.zoom, 1, max) * 1000) / 1000 };
-    onMarco(vivo.current);
+    onMarco(vivo.current, true);
   };
 
   /** Mueve la imagen los mismos píxeles que el puntero. */
@@ -56,12 +57,12 @@ export default function Encuadre({ src, espacio, marco, inicial, originalY = 50,
     return () => el.removeEventListener('wheel', f);
   }, []);
 
-  const p = `${m.x}% ${m.y}%`, vacio = !!img && m.zoom < lleno - 0.002;
+  const p = `${m.x}% ${m.y}%`, vacio = !suelta && !!img && m.zoom < lleno - 0.002;
   // El control de zoom es logarítmico: cada paso se nota igual cerca que lejos.
   const barra = Math.log(max) ? (Math.log(m.zoom) / Math.log(max)) * 100 : 0;
   return (
     <div className="en">
-      <div ref={caja} className="en-marco" style={{ aspectRatio: String(espacio) }} tabIndex={0} role="group" aria-label="Vista previa del banner. Arrastra la imagen o usa las flechas para moverla y más o menos para el zoom."
+      <div ref={caja} className={`en-marco ${suelta ? 'en-suelta' : ''}`} style={{ aspectRatio: String(espacio), maxWidth: suelta ? `min(420px, ${Math.round(36 * espacio)}dvh)` : undefined }} tabIndex={0} role="group" aria-label="Vista previa. Arrastra la imagen o usa las flechas para moverla y más o menos para el zoom."
         onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); dedos.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }}
         onPointerMove={alMover} onPointerUp={soltar} onPointerCancel={soltar} onLostPointerCapture={soltar} onKeyDown={teclas}>
         <img key={src} src={src} alt="" draggable={false} style={{ objectPosition: p, transformOrigin: p, transform: `scale(${m.zoom})`, visibility: img ? undefined : 'hidden' }}
@@ -69,7 +70,7 @@ export default function Encuadre({ src, espacio, marco, inicial, originalY = 50,
           onLoad={(e) => {
             const r = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight; if (!r) { onError(); return; }
             setImg(r);
-            if (!marco) onMarco(inicial ? { ...inicial, zoom: inicial.zoom || zoomLleno(r, espacio) } : { x: 50, y: originalY, zoom: zoomLleno(r, espacio) });
+            if (!marco) onMarco(inicial ? { ...inicial, zoom: inicial.zoom || zoomLleno(r, espacio) } : { x: 50, y: originalY, zoom: base(r) }, false);
           }} />
       </div>
       <p className="pe-nota en-ayuda">Arrastra la imagen para moverla. Así se verá en tu panel.</p>
@@ -80,8 +81,8 @@ export default function Encuadre({ src, espacio, marco, inicial, originalY = 50,
       </div>
       <div className="pe-botones en-atajos">
         <button type="button" className="btn sec" disabled={!img} onClick={() => poner({ x: 50, y: 50 })}>Centrar</button>
-        <button type="button" className="btn sec" disabled={!img} onClick={() => poner({ x: 50, y: originalY, zoom: lleno })}>Encuadre original</button>
-        <button type="button" className="btn sec" disabled={!img} onClick={() => poner({ x: 50, y: 50, zoom: 1 })}>Ver imagen completa</button>
+        <button type="button" className="btn sec" disabled={!img} onClick={() => poner({ x: 50, y: originalY, zoom: base(img) })}>Encuadre original</button>
+        <button type="button" className="btn sec" disabled={!img} onClick={() => poner({ x: 50, y: 50, zoom: suelta ? lleno : 1 })}>{suelta ? 'Llenar el espacio' : 'Ver imagen completa'}</button>
       </div>
       {vacio && <p className="pe-nota" role="status">La imagen no llena todo el espacio: los lados vacíos se verán en lila claro.</p>}
     </div>

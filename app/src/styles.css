@@ -67,6 +67,8 @@ code { background: #efe6fb; padding: 1px 6px; border-radius: 6px; }
 .pe-ventana.pe-ancha { width: min(980px, 100%); max-height: calc(100dvh - 32px); }
 .en { display: flex; flex-direction: column; gap: 10px; }
 .en-marco { position: relative; width: 100%; overflow: hidden; border-radius: clamp(12px, 2.6vw, 28px); background: #efe4fb; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.en-marco.en-suelta { margin: 0 auto; border-radius: 16px; background: #f6e4f8; box-shadow: inset 0 0 0 1px #ddcdf0; }
+.pe-ventana.pe-ancha.pe-media { width: min(600px, 100%); }
 .en-marco:active { cursor: grabbing; }
 .en-marco:focus-visible { outline: 3px solid #c49cf3; outline-offset: 2px; }
 .en-marco img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-touch-callout: none; }

@@ -12,7 +12,8 @@ export default function Editor({ ranura, identidad, onGuardar, onCerrar }: Props
   const [ajuste, setAjuste] = useState<'cover' | 'contain'>(previa?.ajuste || 'cover');
   const [pos, setPos] = useState(() => (previa?.pos || '50% 50%').split(' ').map((v) => parseFloat(v) || 50));
   // Banners: encuadre con arrastre y zoom. Los guardados con el editor anterior parten de su misma posición.
-  const banner = ranura.tipo === 'img' ? ranura.proporcion : undefined;
+  const banner = ranura.tipo === 'img' ? ranura.proporcion : undefined, suelta = ranura.tipo === 'img' && !!ranura.suelta;
+  const [movida, setMovida] = useState(false);
   const [marco, setMarco] = useState<Marco | null>(null);
   const [inicial] = useState<Marco | null>(() => (previa?.url ? { x: pos[0], y: pos[1], zoom: previa.zoom || (previa.ajuste === 'contain' ? 1 : 0) } : null));
   const [cambiada, setCambiada] = useState(false);
@@ -34,13 +35,13 @@ export default function Editor({ ranura, identidad, onGuardar, onCerrar }: Props
     if (!f) return;
     if (!f.type.startsWith('image/')) { setError('Elige un archivo de imagen.'); return; }
     setOcupado(true); setError('');
-    try { setUrl(await prepararImagen(f, banner ? 2000 : 1600)); setMarco(null); setCambiada(true); } catch { setError('No se pudo leer la imagen.'); } finally { setOcupado(false); }
+    try { setUrl(await prepararImagen(f, banner && !suelta ? 2000 : 1600)); setMarco(null); setCambiada(true); } catch { setError('No se pudo leer la imagen.'); } finally { setOcupado(false); }
   };
 
   const fuente = url || (ranura.tipo === 'img' ? ranura.actual : '');
   return (
     <div className="pe-fondo" onClick={(e) => e.target === e.currentTarget && !ocupado && onCerrar()}>
-      <div className={`pe-ventana ${banner ? 'pe-ancha' : ''}`} role="dialog" aria-modal="true" aria-label={'Editar ' + ranura.etiqueta}>
+      <div className={`pe-ventana ${banner ? 'pe-ancha' : ''} ${suelta ? 'pe-media' : ''}`} role="dialog" aria-modal="true" aria-label={'Editar ' + ranura.etiqueta}>
         <h2><Lapiz /> {ranura.etiqueta}</h2>
         {ranura.tipo === 'texto' ? (
           <>
@@ -57,7 +58,7 @@ export default function Editor({ ranura, identidad, onGuardar, onCerrar }: Props
         ) : banner ? (
           <>
             {fuente
-              ? <Encuadre key={fuente} src={fuente} espacio={banner} marco={marco} inicial={cambiada ? null : inicial} originalY={url ? undefined : ranura.tipo === 'img' ? ranura.encuadreY : undefined} onMarco={setMarco} onError={() => setError('No se pudo abrir la imagen. Prueba con otra.')} />
+              ? <Encuadre key={fuente} src={fuente} espacio={banner} marco={marco} inicial={cambiada ? null : inicial} originalY={url ? undefined : ranura.tipo === 'img' ? ranura.encuadreY : undefined} suelta={suelta} onMarco={(m, manual) => { setMarco(m); if (manual) setMovida(true); }} onError={() => setError('No se pudo abrir la imagen. Prueba con otra.')} />
               : <div className="pe-previa" style={{ aspectRatio: String(banner) }}><span>Sin imagen</span></div>}
             {error && <p className="err" role="alert">{error}</p>}
             <div className="en-pie">
@@ -70,7 +71,7 @@ export default function Editor({ ranura, identidad, onGuardar, onCerrar }: Props
               </div>
               <div className="pe-botones en-fin">
                 <button className="btn sec" disabled={ocupado} onClick={onCerrar}>Cancelar</button>
-                <button className="btn" disabled={ocupado || !marco} onClick={() => marco && guardar({ url: fuente, ajuste: 'contain', pos: `${marco.x}% ${marco.y}%`, zoom: marco.zoom })}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
+                <button className="btn" disabled={ocupado || !marco} onClick={() => !url && !movida ? onCerrar() : marco && guardar({ url: fuente, ajuste: 'contain', pos: `${marco.x}% ${marco.y}%`, zoom: marco.zoom })}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
               </div>
             </div>
           </>

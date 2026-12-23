@@ -7,7 +7,7 @@ export type VersionInicio = '1' | '2';
 /** Proporción real de cada archivo (ancho / alto), para reservar el alto y mostrar la imagen completa. */
 const AR: Record<string, string> = {
   inicio: '2000/667', inicio2: '2000/658', aula: '2000/593', clases: '2000/591', estudiantes: '2000/424', 'editar-estudiante': '2000/465',
-  scripts: '2000/510', 'editar-scripts': '2000/433', busqueda: '2000/444', ajustes: '2000/454', calendario: '2000/466',
+  scripts: '2000/510', 'editar-scripts': '2000/433', busqueda: '2000/444', ajustes: '2000/454', calendario: '2000/466', frase: '2000/479',
 };
 /** Tamaño estándar de los banners (ancho / alto): el mismo en todas las secciones, salvo Aula y el Inicio de La Profe Laury. */
 const ESTANDAR = 4.4, INICIO = ESTANDAR, INICIO_LAURY = 1800 / 380, AULA = 3.8, FRASE = 1400 / 291;
@@ -27,6 +27,7 @@ const PRED: Record<string, [archivo: string, alt: string]> = {
   'blob-8a429f9b': ['calendario', 'Calendario'],
   'blob-6524ac86': ['busqueda', 'Búsqueda'],
   'blob-23f35c93': ['ajustes', 'Ajustes del perfil'],
+  '4812b0ea': ['frase', 'Cada estudiante trae nuevas perspectivas que nos hacen crecer.'], // BANNER_FRASE: mismo espacio que en el panel de La Profe Laury
 };
 export const BANNER_INICIO = 'blob-aaa026c5';
 export const VERSIONES_INICIO: { id: VersionInicio; nombre: string; archivo: string }[] = [
@@ -43,5 +44,5 @@ export const proporcionBanner = (clave: string, laury = false) =>
 export function bannerPredeterminado(clave: string, inicio?: VersionInicio) {
   const p = PRED[clave]; if (!p) return null;
   const n = clave === BANNER_INICIO && inicio === '2' ? 'inicio2' : p[0];
-  return { src: `/banners/${n}.webp`, ar: clave === BANNER_INICIO ? String(INICIO) : AR[n], arAncho: String(proporcionBanner(clave)), pos: POS[n] ?? '50%', srcset: `/banners/${n}-1000.webp 1000w, /banners/${n}.webp 2000w`, alt: p[1] };
+  return { src: `/banners/${n}.webp`, ar: clave === BANNER_INICIO ? String(INICIO) : AR[n], arAncho: String(proporcionBanner(clave)), pos: POS[n] ?? '50%', srcset: `/banners/${n}-1000.webp 1000w, /banners/${n}.webp 2000w`, sizes: clave === BANNER_FRASE ? '(max-width: 1000px) 100vw, 40vw' : '(max-width: 760px) 100vw, 85vw', alt: p[1] };
 }
