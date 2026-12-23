@@ -262,8 +262,10 @@ function ModoLocalEstudiante({ secciones }: { secciones: Record<string, unknown>
     const slug = localStorage.getItem('th-slug-local') || 'mi-espacio';
     const sid = ((secciones.students as { id: string }[] | undefined) ?? [])[0]?.id;
     fijarDireccion(slug, sid);
-    return { slug, area: 'estudiante', soloLectura: true };
-  }, [secciones]);
+    // «Vista de estudiante» simulada (sin nube): localStorage 'th-vista-local' = pro | pro_plus.
+    const plan = localStorage.getItem('th-vista-local') as 'pro' | 'pro_plus' | null;
+    return { slug, area: 'estudiante', soloLectura: true, ...(plan ? { vistaPrevia: { plan, diasPrueba: 0, identidad: () => (secciones.identidad ?? {}) as Identidad, onVolver: salir } } : {}) };
+  }, [secciones, salir]);
   return <LegacyApp nube={nube} onSalir={salir} espacio={espacio} />;
 }
 

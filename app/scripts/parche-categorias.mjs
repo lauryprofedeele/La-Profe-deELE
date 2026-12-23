@@ -47,8 +47,9 @@ chips(list,cur,set){`],
   [`scrChips:this.chips(['Todos','TRIAL',...LV],S.lv,`, `scrChips:this.chipsC(['Todos','TRIAL',...this.catIds()],S.lv,`],
   [`scrChips:['Todos','TRIAL',...LV].map(t=>({t:(t==='TRIAL'?'Prueba':t)+' ('+cntS(t)+')'`, `scrChips:['Todos','TRIAL',...this.catIds()].map(t=>({t:(t==='Todos'?'Todos':this.lvlC(t))+' ('+cntS(t)+')'`],
   [`ix=c=>c.level==='TRIAL'?-1:LV.indexOf(c.level)`, `ix=c=>c.level==='TRIAL'?-1:this.catIds().indexOf(c.level)`],
-  // Oliver astronauta: el mismo original en WebP ligero (el PNG pesa 2,1 MB). «assets/efe73419» conserva su clave de personalización.
-  [`src="./assets/efe73419ec6f72beea3948a6acbde414.png"`, `src="/brand/assets/efe73419-oliver.webp"`],
+  // Oliver (profesores) y Pelusa (estudiantes) astronautas en 3D: predeterminados de todas las cuentas. «assets/<clave>» conserva su clave de personalización. Los archivos anteriores siguen publicados.
+  [`src="./assets/efe73419ec6f72beea3948a6acbde414.png"`, `src="/brand/assets/efe73419-oliver-3d.webp"`],
+  [`src="./assets/b9a1f85936f82d03196a8ce803cbafc9.webp"`, `src="/brand/assets/b9a1f859-pelusa-3d.webp"`],
   // Barra lateral (tabletas): Oliver se adapta al alto disponible y se ve completo, sin scroll.
   // El CSS original le exige 190 px mínimos; en pantallas bajas no caben y quedaba cortado fuera de la barra.
   [`@media(pointer:coarse){.bk-ret{padding:5px 10px 5px 8px;min-height:30px}}\n</style>`,
@@ -71,6 +72,8 @@ chips(list,cur,set){`],
 /* Imagen propia del profesor en el lugar de Oliver: conserva su presentación (sin recorte inferior en pantallas bajas) */
 @media(min-width:761px){.sb .mas[data-pe-aj]{max-height:340px!important}}
 @media(min-width:761px) and (max-height:860px){.sb .mas[data-pe-aj]{margin-bottom:0!important}}
+/* Pelusa 3D (fondo transparente) en el panel del estudiante: conserva la tarjeta lila de la ilustración anterior */
+.ae-pl{background:linear-gradient(#f8f0ff,#e6d6fb)}
 /* Biblioteca de clases: encabezado y botón para organizar categorías */
 .cl-cats{align-items:center;gap:10px;margin:4px 0 12px;flex-wrap:wrap}.cl-cats h2{margin:0}.cl-cats-ed{margin-left:auto}
 /* Ilustraciones de categoría (public/ilus) en el lugar del planeta */

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { iniciarPuente, type EstadoSync } from './bridge';
+import DialogoDiseno from './DialogoDiseno';
+import { recuperar, restaurar } from './disenos';
 import { vigilarIdentidad, type Identidad, type Ranura } from './identidad';
 import Lapiz from './Lapiz';
 import Editor from './Editor';
@@ -72,6 +74,9 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const tiene = (p: Permiso) => espacio.membresia === undefined || puede(espacio.membresia, p);
   const [avisoPlan, setAvisoPlan] = useState<Funcion | null>(null);
   const [cerrada, setCerrada] = useState<Permiso | null>(null);
+  const [diseno, setDiseno] = useState<'restaurar' | 'volver' | null>(null);
+  /** Aviso de «Vista de estudiante»: abierto al entrar; minimizado queda una pestaña en el borde. */
+  const [aviso, setAviso] = useState(true);
   const [selInicio, setSelInicio] = useState<HTMLElement | null>(null);
   const bloqueos = useRef<ReturnType<typeof vigilarBloqueos> | null>(null);
   if (!bloqueos.current) bloqueos.current = vigilarBloqueos({ tiene, onVista: setCerrada, onPulsar: setAvisoPlan });
@@ -220,9 +225,29 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
         <SelectorInicio boton={selInicio} actual={puente.current.identidad().inicio || '1'} onCerrar={() => setSelInicio(null)}
           onElegir={async (v) => { await puente.current!.guardarIdentidad({ ...puente.current!.identidad(), inicio: v }); control.current?.refrescar(); }} />
       )}
-      {editando && !ranura && <div className="pe-aviso">Pulsa un lápiz <Lapiz /> para cambiar {vista ? 'el logo o un banner de tus estudiantes' : 'esa imagen o texto'}</div>}
-      {vista && (
+      {editando && !ranura && !diseno && (
+        <div className="pe-aviso"><span>Pulsa un lápiz <Lapiz /> para cambiar {vista ? 'el logo o un banner de tus estudiantes' : 'esa imagen o texto'}</span>
+          {!vista && <span className="pe-aviso-b">
+            <button type="button" onClick={() => setDiseno('restaurar')}>Restaurar diseño predeterminado</button>
+            {!!puente.current?.disenos().length && <button type="button" onClick={() => setDiseno('volver')}>Volver a mi diseño anterior</button>}
+          </span>}
+        </div>
+      )}
+      {diseno && puente.current && (
+        <DialogoDiseno modo={diseno} identidad={puente.current.identidad()} disenos={puente.current.disenos()} cfg={puente.current.cfg()} onCerrar={() => setDiseno(null)}
+          onRestaurar={async () => { const p = puente.current!; await p.cambiarDiseno(restaurar(p.identidad(), p.disenos(), p.cfg())); control.current?.refrescar(); }}
+          onVolver={async (d) => { const p = puente.current!; await p.cambiarDiseno(recuperar(p.identidad(), p.disenos(), d, p.cfg())); control.current?.refrescar(); }} />
+      )}
+      {vista && !aviso && (
+        <button type="button" className="pe-previa-min" autoFocus onClick={() => setAviso(true)} aria-expanded={false} title="Mostrar el aviso de Vista de estudiante" aria-label="Mostrar el aviso de Vista de estudiante">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>
+        </button>
+      )}
+      {vista && aviso && (
         <div className="pe-previa-barra" role="status">
+          <button type="button" className="pe-previa-x" onClick={() => setAviso(false)} title="Minimizar este aviso" aria-label="Minimizar este aviso">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
+          </button>
           <strong>👁️ Vista de estudiante</strong>
           <span>Así ven tu aula tus estudiantes · datos de demostración: nada de lo que hagas aquí se guarda ni afecta a estudiantes reales.</span>
           {vista.plan === 'pro_plus'

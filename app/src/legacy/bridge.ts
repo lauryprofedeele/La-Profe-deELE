@@ -1,5 +1,6 @@
 import type { Nube } from './store';
 import type { CuentaEstudiante } from '../acceso/estudiantes';
+import type { Diseno } from './disenos';
 import { zonaHorariaLocal, type CfgVisual, type Identidad } from './identidad';
 
 /** Estado de sincronización que muestra la interfaz. */
@@ -24,7 +25,7 @@ const claves = async (nombre: string, almacen: string) => {
 };
 
 /** Secciones que no se entregan a la app (se conservan solo en la nube). */
-const SOLO_NUBE = new Set(['_recuperados_ls', 'identidad']);
+const SOLO_NUBE = new Set(['_recuperados_ls', 'identidad', 'identidad_respaldo']);
 
 type UsuarioApp = { id: string; role: string; studentId?: string | null; status?: string; [k: string]: unknown };
 /** Los accesos de la app original nunca guardan contraseñas: se quitan sal y hash antiguos (las cifra Supabase Auth). */
@@ -83,6 +84,8 @@ export async function iniciarPuente(nube: Nube, opciones: {
   let cfgActual = estado.cfg as CfgVisual & { theme?: string; tz?: string } | undefined;
   // Personalización visual de esta cuenta (imágenes y textos propios). Solo vive en la nube.
   let identidad = (secciones.identidad && typeof secciones.identidad === 'object' ? secciones.identidad : {}) as Identidad;
+
+  let disenos = ((secciones.identidad_respaldo as { disenos?: Diseno[] } | undefined)?.disenos ?? []) as Diseno[];
 
   // Accesos: sin contraseñas y, en el panel de la profesora, con las cuentas reales de sus estudiantes.
   let users = sinContrasenas(estado.users);
@@ -175,6 +178,15 @@ export async function iniciarPuente(nube: Nube, opciones: {
       opciones.onEstado('guardando');
       try { await nube.guardarSecciones({ identidad: json }); } catch (e) { opciones.onEstado('error', String((e as Error)?.message ?? e)); throw e; }
       identidad = nueva; ultimo.identidad = json; opciones.onEstado(pendiente ? 'pendiente' : 'ok');
+    },
+    /** Diseños anteriores guardados por «Restaurar diseño predeterminado». */
+    disenos() { return disenos; },
+    /** Cambia de diseño y guarda los anteriores en una sola operación: o se guardan las dos cosas o ninguna. */
+    async cambiarDiseno(n: { identidad: Identidad; disenos: Diseno[] }) {
+      const json = { identidad_respaldo: JSON.stringify({ disenos: n.disenos }), identidad: JSON.stringify(n.identidad) };
+      opciones.onEstado('guardando');
+      try { await nube.guardarSecciones(json); } catch (e) { opciones.onEstado('error', String((e as Error)?.message ?? e)); throw e; }
+      identidad = n.identidad; disenos = n.disenos; Object.assign(ultimo, json); opciones.onEstado(pendiente ? 'pendiente' : 'ok');
     },
     /** Cambia la identidad mostrada sin guardarla (vista de estudiante: la del panel se guarda aparte). */
     mostrarIdentidad(nueva: Identidad) { identidad = nueva; },

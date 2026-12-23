@@ -61,7 +61,7 @@ Estilo de referencia: los planetas de la Biblioteca de clases y Oliver.
 - Ligeramente 3D, amable, sin texto salvo cuando es el motivo (letras, números).
 - Entrega: SVG optimizado o WebP con alfa; cada pieza < 30 KB, carga diferida.
 - Colección actual: `app/public/ilus/*.svg` (generador `app/scripts/ilustraciones.mjs`). Los planetas
-  originales (sprite WebP, `legacy/assets/bad37b7e…`) y Oliver astronauta (`/brand/assets/efe73419-oliver.webp`) son los
+  originales (sprite WebP, `legacy/assets/bad37b7e…`) y Oliver astronauta (`/brand/assets/efe73419-oliver-3d.webp`) son los
   predeterminados de todas las cuentas y planes; no dibujar versiones alternativas.
 
 ## 6. Responsive
@@ -78,6 +78,8 @@ Estilo de referencia: los planetas de la Biblioteca de clases y Oliver.
 - Banner de frase de Inicio: predeterminado `banners/frase.webp`, en el mismo espacio que el de La Profe Laury (1400:291).
 - Logo y Oliver propios: mismo editor de encuadre, sobre fondo transparente; parten de la imagen completa.
 - Ilustraciones fijas (calendario de «Hoy tienes»): iguales en todas las cuentas, sin edición.
+- Personajes 3D: Oliver acompaña a profesores; Pelusa (`b9a1f859-pelusa-3d.webp`), a estudiantes, sobre tarjeta lila. Fondo transparente, sin halos.
+- Avisos flotantes de vista previa: siempre minimizables; minimizados caben en el margen, sin tapar contenido.
 - Oliver predeterminado: en computador y tableta en horizontal; no se muestra en tableta en vertical ni en celular.
 - Objetivos táctiles ≥ 44 px (`pointer:coarse` 40 px mínimo en controles secundarios).
 

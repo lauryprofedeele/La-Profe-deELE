@@ -10,13 +10,13 @@ import { BANNER_FRASE, BANNER_INICIO, bannerPredeterminado, proporcionBanner, ty
 
 export type CfgVisual = { marca?: string; pub?: string; name?: string; photo?: string };
 export type AjusteImg = { url?: string; oculto?: boolean; ajuste?: 'cover' | 'contain'; pos?: string; /** Solo banners ajustados con el editor de encuadre: zoom respecto a la imagen completa (≥ 1). Sin él, la imagen se muestra como antes. */ zoom?: number };
-export type Identidad = { imgs?: Record<string, AjusteImg>; textos?: { nombre?: string }; /** Banner de Inicio de Aularys elegido (todos los planes). */ inicio?: VersionInicio };
+export type Identidad = { imgs?: Record<string, AjusteImg>; textos?: { nombre?: string }; /** Banner de Inicio de Aularys elegido (todos los planes). */ inicio?: VersionInicio; /** La cuenta de La Profe Laury eligió el diseño predeterminado de Aularys (ver disenos.ts). */ aularys?: boolean };
 export type Ranura =
   | { tipo: 'img'; clave: string; etiqueta: string; actual: string; forma: 'img' | 'avatar'; /** Al quitar la imagen propia vuelve el banner de Aularys. */ predeterminado?: boolean; /** Proporción (ancho / alto) del espacio donde se muestra. */ proporcion?: number; /** Logo u Oliver: fondo transparente, y se parte de la imagen completa. */ suelta?: boolean; /** Encuadre vertical oficial (%) si se ve el banner de Aularys. */ encuadreY?: number }
   | { tipo: 'texto'; clave: 'nombre'; etiqueta: string; valor: string };
 
 /** Imágenes personales de La Profe Laury dentro de legacy/assets (por fragmento del nombre). */
-const PERSONALES = ['dfd31e02', '4812b0ea', '7b368d87', 'f49ba286', 'b9a1f859', 'a205e88c', 'cf379f68', '/_blob/'];
+const PERSONALES = ['dfd31e02', '4812b0ea', '7b368d87', 'f49ba286', 'a205e88c', 'cf379f68', '/_blob/'];
 /** Ilustraciones fijas del diseño de Aularys: iguales en todas las cuentas, sin lápiz ni personalización (calendario de «Hoy tienes»). */
 const FIJAS = ['8eeaf0fe'];
 export const LOGO = '527617ff';
@@ -69,6 +69,8 @@ html.pe-editando .pe-oculta.pe-fija{display:none!important}
 #pe-lapices button:focus-visible{outline:2px solid #8a3fc4;outline-offset:2px}`;
 
 export const esCuentaLaury = (c: CfgVisual | undefined) => c?.marca === 'laury';
+/** ¿Se muestra la app con la identidad original de La Profe Laury? */
+const verLaury = (c: CfgVisual | undefined, id: Identidad) => esCuentaLaury(c) && !id.aularys;
 
 /** Clave estable de una imagen de la app original a partir de su dirección. */
 function claveDe(src: string | null): string | null {
@@ -114,7 +116,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
   };
 
   const aplicarYa = () => {
-    const c = op.cfg(), neutro = !esCuentaLaury(c), id = op.identidad(), imgs = id.imgs || {};
+    const c = op.cfg(), id = op.identidad(), neutro = !verLaury(c, id), imgs = id.imgs || {};
     doc.documentElement.classList.toggle('pe-neutro', neutro);
     doc.documentElement.classList.toggle('pe-editando', editando);
     if (neutro && !estiloNeutro) { estiloNeutro = doc.createElement('style'); estiloNeutro.textContent = CSS; doc.head.appendChild(estiloNeutro); }
@@ -243,8 +245,8 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       const forma = el.tagName === 'IMG' ? 'img' : 'avatar';
       objetivos.push({ el, r: { tipo: 'img', clave: k, etiqueta: etiquetaDe(k), actual: el.tagName === 'IMG' && !el.classList.contains('pe-oculta') ? ruta(el.getAttribute('src') || '') : '', forma,
         suelta: k in SUELTAS,
-        proporcion: SUELTAS[k] ? SUELTAS[k] : k === BANNER_FRASE || el.parentElement?.classList.contains('ban') ? proporcionBanner(k, esCuentaLaury(op.cfg())) : undefined,
-        encuadreY: el.classList.contains('pe-pred') ? parseFloat(el.style.getPropertyValue('--pos')) : undefined, predeterminado: !esCuentaLaury(op.cfg()) && !!bannerPredeterminado(k) } });
+        proporcion: SUELTAS[k] ? SUELTAS[k] : k === BANNER_FRASE || el.parentElement?.classList.contains('ban') ? proporcionBanner(k, verLaury(op.cfg(), op.identidad())) : undefined,
+        encuadreY: el.classList.contains('pe-pred') ? parseFloat(el.style.getPropertyValue('--pos')) : undefined, predeterminado: !verLaury(op.cfg(), op.identidad()) && !!bannerPredeterminado(k) } });
     }
     // El nombre y la foto del profesor no tienen lápiz: se cambian solo en Ajustes › Perfil y cuenta.
     const vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
