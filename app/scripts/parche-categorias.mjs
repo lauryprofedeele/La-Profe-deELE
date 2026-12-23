@@ -50,6 +50,10 @@ chips(list,cur,set){`],
   // Panel del estudiante: el encabezado «Aula de …» se repetía en todas las secciones. Queda solo en Mis clases, como «Mi progreso» compacto (.ae-pr).
   [`<div class="card ae-hd" style="{{au.ae.hdS}}"><div class="au-hd"><div class="av" style="{{au.ae.avs}};width:76px;height:76px;font-size:30px">{{au.ae.ini}}</div><div class="kv" style="flex:1 1 200px"><h1 style="margin:0">Aula de {{au.ae.name}}</h1><span class="pill">Nivel {{au.ae.level}}</span></div><div class="kv" style="flex:1 1 220px"><small>🎯 Objetivo</small>{{au.ae.goal}}</div><div class="kv" style="flex:1 1 200px"><small>📊 Progreso</small><b>{{au.ae.d}} de {{au.ae.t}} clases · {{au.ae.pct}}%</b><div class="bar" style="margin-top:6px"><i style="width:{{au.ae.pct}}%"></i></div></div></div></div>`,
     `<sc-if value="{{au.ae.sClases}}" hint-placeholder-val="{{false}}"><section class="card ae-pr" aria-label="Mi progreso"><div class="ae-pr-t"><h2>Mi progreso</h2><span class="pill">Nivel {{au.ae.level}}</span></div><div class="ae-pr-c"><small>🎯 Objetivo</small><span>{{au.ae.goal}}</span></div><div class="ae-pr-c"><small>📊 Clases completadas</small><b>{{au.ae.d}} de {{au.ae.t}} · {{au.ae.pct}}%</b><div class="bar" aria-hidden="true"><i style="width:{{au.ae.pct}}%"></i></div></div></section></sc-if>`],
+  // Banner del aula del estudiante de La Profe Laury: su imagen completa (el archivo original venía recortado). Misma clave de personalización.
+  [`./assets/cf379f68d99ef11c42fb89be2362b724.jpg`, `/brand/assets/cf379f68-aula-laury.webp`],
+  // Pie del panel: solo en la vista previa del profesor (al estudiante le decía «sin sesión real», que ya no es cierto).
+  [`<p><small>{{au.ae.foot}}</small></p>`, `<sc-if value="{{au.ae.isSim}}" hint-placeholder-val="{{false}}"><p><small>{{au.ae.foot}}</small></p></sc-if>`],
   // Oliver (profesores) y Pelusa (estudiantes) astronautas en 3D: predeterminados de todas las cuentas. «assets/<clave>» conserva su clave de personalización. Los archivos anteriores siguen publicados.
   [`src="./assets/efe73419ec6f72beea3948a6acbde414.png"`, `src="/brand/assets/efe73419-oliver-3d.webp"`],
   [`src="./assets/b9a1f85936f82d03196a8ce803cbafc9.webp"`, `src="/brand/assets/b9a1f859-pelusa-3d.webp"`],
@@ -89,11 +93,13 @@ html.pe-neutro .ae-logo .ses-logo:not([data-pe-aj]){width:160px;height:62px;obje
 .th-nom:focus::after{content:attr(title);position:absolute;z-index:5;left:8px;right:8px;bottom:calc(100% - 4px);padding:8px 12px;border-radius:12px;background:#3b0f5f;color:#fff;font-weight:700;font-size:14px;line-height:1.35;overflow-wrap:anywhere;box-shadow:0 6px 18px #3b0f5f40}
 /* Inicio del estudiante: el alto del banner depende de la imagen de cada profesor; si el contenido queda más bajo que la barra
    lateral, las tarjetas crecen hasta su borde inferior en vez de dejar una franja vacía. Si es más alto, no cambia nada. */
-@media(min-width:761px){.ae-lay.ae-fit>.ae-col{align-self:stretch;display:flex;flex-direction:column}.ae-lay.ae-fit>.ae-col>*{flex:none}.ae-lay.ae-fit>.ae-col>.in-grid{flex:1 0 auto}}
+@media(min-width:761px){.ae-lay.ae-fit>.ae-col{align-self:stretch;display:flex;flex-direction:column}.ae-lay.ae-fit>.ae-col>*{flex:none}.ae-lay.ae-fit>.ae-col>.in-grid{flex:1 0 auto}.main:has(.ae-logo){padding-bottom:16px}}
+/* Pantallas horizontales con alto de sobra: tarjetas y barra lateral llegan hasta abajo */
+@media(min-width:761px) and (orientation:landscape){.ae-lay.ae-fit:has(.ae-logo){min-height:calc(100vh - 32px)}.ae-lay.ae-fit>.ae-navw:has(.ae-logo){align-self:stretch}.ae-lay.ae-fit .ae-nav:has(.ae-logo){height:100%;box-sizing:border-box}.ae-lay.ae-fit .ae-logo~.ae-pl{margin-top:auto}}
 /* Celular: el menú del estudiante va arriba en una sola columna; no se queda fijo, porque pasaba por detrás de las tarjetas al bajar */
 @media(max-width:620px){.ae-navw{position:static}}
 /* El estudiante no tiene la barra inferior de profesores: no se le reserva ese espacio */
-@media(max-width:760px){.main:has(.ae-logo){padding-bottom:calc(28px + env(safe-area-inset-bottom))}}
+@media(max-width:760px){.main:has(.ae-logo){padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
 /* «Mi progreso» (Mis clases del estudiante): una fila baja; en pantallas estrechas el título va arriba y en celular se apila */
 .ae-pr{display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(180px,1fr);gap:8px 28px;align-items:center;padding:12px 20px;background:linear-gradient(135deg,#fff7fb,#f3e8ff)}
 .ae-pr-t{display:flex;align-items:center;gap:12px}.ae-pr h2{margin:0!important}.ae-pr .pill{white-space:nowrap}

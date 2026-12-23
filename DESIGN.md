@@ -71,7 +71,7 @@ Estilo de referencia: los planetas de la Biblioteca de clases y Oliver.
   (Oliver) se adaptan al alto disponible, nunca tapan navegación, perfil ni «Cerrar sesión».
 - Rejillas con `minmax(0,1fr)`; nada de anchos fijos que desborden. Probar 375, 768, 1024×768, 1180×820,
   1333×630 y 1440×900.
-- Banners predeterminados: una sola imagen de extremo a extremo sin deformar; nunca franjas ni fondos difuminados. Desde 761 px usan el tamaño estándar (`banners.ts`): 4,4:1 en todas las secciones (Inicio también en móvil) y Aula 3,8:1, con título y personajes completos.
+- Banners predeterminados: una sola imagen de extremo a extremo sin deformar; nunca franjas ni fondos difuminados. Desde 761 px usan el tamaño estándar (`banners.ts`): 4,4:1 en todas las secciones (Inicio también en móvil) Aula 3,8:1 y el aula del estudiante 4,3:1, con título y personajes completos.
 - Banners propios (Pro Plus): se ajustan arrastrando la imagen y con zoom sobre una vista previa con la proporción real (`Encuadre.tsx`).
 - Personalizar es siempre por elemento: «Cambiar imagen» abre el selector (subir, predeterminadas, mis anteriores) y nada cambia hasta «Guardar». Sin acciones globales de restaurar.
 - Logo predeterminado: dibujo de unos 125–150 px de ancho en la barra lateral y 82 px en móvil; los logos propios no cambian de tamaño.
