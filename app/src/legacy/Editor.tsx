@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { prepararImagen, type AjusteImg, type Identidad, type Ranura } from './identidad';
 import Lapiz from './Lapiz';
+import Encuadre, { type Marco } from './Encuadre';
 
 type Props = { ranura: Ranura; identidad: Identidad; onGuardar: (nueva: Identidad) => Promise<void>; onCerrar: () => void };
 
@@ -10,6 +11,11 @@ export default function Editor({ ranura, identidad, onGuardar, onCerrar }: Props
   const [url, setUrl] = useState(previa?.url || '');
   const [ajuste, setAjuste] = useState<'cover' | 'contain'>(previa?.ajuste || 'cover');
   const [pos, setPos] = useState(() => (previa?.pos || '50% 50%').split(' ').map((v) => parseFloat(v) || 50));
+  // Banners: encuadre con arrastre y zoom. Los guardados con el editor anterior parten de su misma posición.
+  const banner = ranura.tipo === 'img' ? ranura.proporcion : undefined;
+  const [marco, setMarco] = useState<Marco | null>(null);
+  const [inicial] = useState<Marco | null>(() => (previa?.url ? { x: pos[0], y: pos[1], zoom: previa.zoom || (previa.ajuste === 'contain' ? 1 : 0) } : null));
+  const [cambiada, setCambiada] = useState(false);
   const [texto, setTexto] = useState(ranura.tipo === 'texto' ? ranura.valor : '');
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
@@ -28,13 +34,13 @@ export default function Editor({ ranura, identidad, onGuardar, onCerrar }: Props
     if (!f) return;
     if (!f.type.startsWith('image/')) { setError('Elige un archivo de imagen.'); return; }
     setOcupado(true); setError('');
-    try { setUrl(await prepararImagen(f)); } catch { setError('No se pudo leer la imagen.'); } finally { setOcupado(false); }
+    try { setUrl(await prepararImagen(f, banner ? 2000 : 1600)); setMarco(null); setCambiada(true); } catch { setError('No se pudo leer la imagen.'); } finally { setOcupado(false); }
   };
 
   const fuente = url || (ranura.tipo === 'img' ? ranura.actual : '');
   return (
     <div className="pe-fondo" onClick={(e) => e.target === e.currentTarget && !ocupado && onCerrar()}>
-      <div className="pe-ventana" role="dialog" aria-modal="true" aria-label={'Editar ' + ranura.etiqueta}>
+      <div className={`pe-ventana ${banner ? 'pe-ancha' : ''}`} role="dialog" aria-modal="true" aria-label={'Editar ' + ranura.etiqueta}>
         <h2><Lapiz /> {ranura.etiqueta}</h2>
         {ranura.tipo === 'texto' ? (
           <>
@@ -46,6 +52,26 @@ export default function Editor({ ranura, identidad, onGuardar, onCerrar }: Props
               <button className="btn" disabled={ocupado || !texto.trim()} onClick={() => guardar(texto.trim())}>Guardar</button>
               <button className="btn sec" disabled={ocupado} onClick={() => guardar(undefined)}>Restaurar</button>
               <button className="btn sec" disabled={ocupado} onClick={onCerrar}>Cancelar</button>
+            </div>
+          </>
+        ) : banner ? (
+          <>
+            {fuente
+              ? <Encuadre key={fuente} src={fuente} espacio={banner} marco={marco} inicial={cambiada ? null : inicial} originalY={url ? undefined : ranura.tipo === 'img' ? ranura.encuadreY : undefined} onMarco={setMarco} onError={() => setError('No se pudo abrir la imagen. Prueba con otra.')} />
+              : <div className="pe-previa" style={{ aspectRatio: String(banner) }}><span>Sin imagen</span></div>}
+            {error && <p className="err" role="alert">{error}</p>}
+            <div className="en-pie">
+              <div className="pe-botones">
+                <label className="btn sec pe-subir">{url ? 'Cambiar imagen' : 'Subir imagen'}
+                  <input type="file" accept="image/*" className="en-archivo" disabled={ocupado} onChange={(e) => { subir(e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+                {previa && <button className="btn sec" disabled={ocupado} onClick={() => guardar(null)}>{ranura.predeterminado ? 'Volver al banner de Aularys' : 'Restaurar original'}</button>}
+                {!ranura.predeterminado && <button className="btn sec" disabled={ocupado} onClick={() => guardar({ oculto: true })}>Quitar</button>}
+              </div>
+              <div className="pe-botones en-fin">
+                <button className="btn sec" disabled={ocupado} onClick={onCerrar}>Cancelar</button>
+                <button className="btn" disabled={ocupado || !marco} onClick={() => marco && guardar({ url: fuente, ajuste: 'contain', pos: `${marco.x}% ${marco.y}%`, zoom: marco.zoom })}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
+              </div>
             </div>
           </>
         ) : (

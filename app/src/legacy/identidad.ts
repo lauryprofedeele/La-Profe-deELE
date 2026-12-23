@@ -6,13 +6,13 @@
 //   (sección `identidad` en la nube, solo suya). Los lápices aparecen en el modo «Personalizar».
 // No modifica legacy/: actúa sobre el documento del iframe y se puede retirar quitando la llamada.
 
-import { BANNER_INICIO, bannerPredeterminado, type VersionInicio } from './banners';
+import { BANNER_INICIO, bannerPredeterminado, proporcionBanner, type VersionInicio } from './banners';
 
 export type CfgVisual = { marca?: string; pub?: string; name?: string; photo?: string };
-export type AjusteImg = { url?: string; oculto?: boolean; ajuste?: 'cover' | 'contain'; pos?: string };
+export type AjusteImg = { url?: string; oculto?: boolean; ajuste?: 'cover' | 'contain'; pos?: string; /** Solo banners ajustados con el editor de encuadre: zoom respecto a la imagen completa (≥ 1). Sin él, la imagen se muestra como antes. */ zoom?: number };
 export type Identidad = { imgs?: Record<string, AjusteImg>; textos?: { nombre?: string }; /** Banner de Inicio de Aularys elegido (todos los planes). */ inicio?: VersionInicio };
 export type Ranura =
-  | { tipo: 'img'; clave: string; etiqueta: string; actual: string; forma: 'img' | 'avatar'; /** Al quitar la imagen propia vuelve el banner de Aularys. */ predeterminado?: boolean }
+  | { tipo: 'img'; clave: string; etiqueta: string; actual: string; forma: 'img' | 'avatar'; /** Al quitar la imagen propia vuelve el banner de Aularys. */ predeterminado?: boolean; /** Banner: proporción (ancho / alto) del espacio donde se muestra. */ proporcion?: number; /** Encuadre vertical oficial (%) si se ve el banner de Aularys. */ encuadreY?: number }
   | { tipo: 'texto'; clave: 'nombre'; etiqueta: string; valor: string };
 
 /** Imágenes personales de La Profe Laury dentro de legacy/assets (por fragmento del nombre). */
@@ -35,10 +35,13 @@ const ETIQUETAS: Record<string, string> = {
 
 const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!important}`).join('');
 const CSS_EDITOR = `/* Banner de Aularys: una sola imagen de extremo a extremo. El contenedor toma la proporción de cada imagen (--ar): sin
-   franjas ni deformar. Inicio, Clases y Aula usan un encuadre más bajo desde 761 px (--ar-ancho, --pos; ver banners.ts). */
+   franjas ni deformar. Desde 761 px usan el tamaño estándar de su sección (--ar-ancho, --pos; ver banners.ts). */
 .ban:has(>img.pe-pred){position:relative;aspect-ratio:auto!important;max-height:none!important;background:#33207f}
 .ban>img.pe-pred{display:block;width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:var(--ar)!important;object-fit:cover!important;object-position:50% var(--pos,50%)!important}
 @media(min-width:761px){.ban>img.pe-pred{aspect-ratio:var(--ar-ancho)!important}}
+/* Banner propio con encuadre guardado: mismo cálculo que la vista previa del editor (Encuadre.tsx) en todas las pantallas. */
+.ban:has(>img.pe-enc){position:relative;aspect-ratio:var(--enc)!important;height:auto!important;max-height:none!important;overflow:hidden;background:#efe4fb}
+.ban>img.pe-enc{position:absolute!important;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;object-fit:contain!important;transform:scale(var(--z));transform-origin:var(--enc-p);object-position:var(--enc-p)!important}
 html:not(.pe-editando) .ban:has(>img.pe-oculta){display:none!important}
 .pe-inicio{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#ffffffd9;color:#5b1f8e;cursor:pointer;box-shadow:0 1px 6px #3b0f5f33}
 .pe-inicio::after{content:'';position:absolute;inset:-6px;border-radius:50%}
@@ -131,13 +134,16 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       if (img.parentElement?.classList.contains('ban')) botonInicio(img.parentElement, conPred && k === BANNER_INICIO && !!op.onBannerInicio);
       if (a?.url) { img.style.objectFit = a.ajuste || 'cover'; img.style.objectPosition = a.pos || '50% 50%'; img.dataset.peAj = '1'; }
       else if (img.dataset.peAj) { img.style.objectFit = ''; img.style.objectPosition = ''; delete img.dataset.peAj; }
+      const enc = !!a?.url && !!a.zoom && !!img.parentElement?.classList.contains('ban');
+      img.classList.toggle('pe-enc', enc);
+      if (enc) { img.style.setProperty('--z', String(a!.zoom)); img.style.setProperty('--enc-p', a!.pos || '50% 50%'); img.parentElement!.style.setProperty('--enc', String(proporcionBanner(k, !neutro))); }
       img.classList.toggle('pe-oculta', ocultar);
       // Lo que no se puede editar aquí (p. ej. en la vista de estudiante) sigue oculto también al personalizar.
       img.classList.toggle('pe-fija', ocultar && !!op.editable && !op.editable({ tipo: 'img', clave: k, etiqueta: '', actual: '', forma: 'img' }));
       // Variable --bi (imagen de fondo de la app original): con banner de Aularys no hay imagen duplicada detrás.
       const cont = img.parentElement?.closest<HTMLElement>('[style*="--bi"], .ban');
       if (cont) {
-        if (a?.url || ocultar || conPred) { cont.style.setProperty('--bi', a?.url ? `url("${a.url}")` : 'none'); cont.dataset.peBi = '1'; }
+        if (a?.url || ocultar || conPred) { cont.style.setProperty('--bi', a?.url && !enc ? `url("${a.url}")` : 'none'); cont.dataset.peBi = '1'; }
         else if (cont.dataset.peBi) { cont.style.setProperty('--bi', `url(${orig})`); delete cont.dataset.peBi; }
       }
     }
@@ -189,13 +195,17 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
   };
 
   // ---- Lápices ----
+  /** Dirección válida también fuera del iframe (las de la app original son relativas a él). */
+  const ruta = (s: string) => (!s || /^(data|https?|blob):/.test(s) ? s : new URL(s, doc.baseURI).pathname);
   const colocarLapices = () => {
     const objetivos: { el: Element; r: Ranura }[] = [];
     const vistos = new Set<string>();
     for (const el of doc.querySelectorAll<HTMLElement>('[data-pe-clave]')) {
       const k = el.dataset.peClave!;
       const forma = el.tagName === 'IMG' ? 'img' : 'avatar';
-      objetivos.push({ el, r: { tipo: 'img', clave: k, etiqueta: etiquetaDe(k), actual: el.tagName === 'IMG' && !el.classList.contains('pe-oculta') ? el.getAttribute('src') || '' : '', forma, predeterminado: !esCuentaLaury(op.cfg()) && !!bannerPredeterminado(k) } });
+      objetivos.push({ el, r: { tipo: 'img', clave: k, etiqueta: etiquetaDe(k), actual: el.tagName === 'IMG' && !el.classList.contains('pe-oculta') ? ruta(el.getAttribute('src') || '') : '', forma,
+        proporcion: el.parentElement?.classList.contains('ban') ? proporcionBanner(k, esCuentaLaury(op.cfg())) : undefined,
+        encuadreY: el.classList.contains('pe-pred') ? parseFloat(el.style.getPropertyValue('--pos')) : undefined, predeterminado: !esCuentaLaury(op.cfg()) && !!bannerPredeterminado(k) } });
     }
     // El nombre y la foto del profesor no tienen lápiz: se cambian solo en Ajustes › Perfil y cuenta.
     const vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
