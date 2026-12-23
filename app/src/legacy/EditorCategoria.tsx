@@ -8,8 +8,8 @@ import type { Categoria } from './EditorCategorias';
  * automático o elegir uno de los planetas de siempre. Solo cambia `t` e `ic`: el id (y con él las clases,
  * materiales y la dirección de la categoría) no cambia.
  */
-export default function EditorCategoria({ lista, id, propios, onGuardar, onCerrar }: {
-  lista: Categoria[]; id: string; propios: boolean; onGuardar: (c: Categoria[]) => void; onCerrar: () => void;
+export default function EditorCategoria({ lista, id, onGuardar, onCerrar }: {
+  lista: Categoria[]; id: string; onGuardar: (c: Categoria[]) => void; onCerrar: () => void;
 }) {
   const indice = lista.findIndex((c) => c.id === id);
   const actual = lista[indice];
@@ -54,10 +54,10 @@ export default function EditorCategoria({ lista, id, propios, onGuardar, onCerra
               <input ref={campo} value={nombre} maxLength={40} onChange={(e) => setNombre(e.target.value)} />
             </label>
             <div className="ec1-ilu">
-              <span className="ec1-marco"><Ilustracion ic={ic} id={id} indice={indice} propios={propios} tam={84} /></span>
+              <span className="ec1-marco"><Ilustracion ic={ic} id={id} indice={indice} tam={84} /></span>
               <div>
                 <small>Ilustración</small>
-                <b>{nombreIlustracion(ic, id, indice, propios)}{!ic && ' (predeterminado)'}</b>
+                <b>{nombreIlustracion(ic, id, indice)}{!ic && ' (predeterminado)'}</b>
                 <button type="button" className="btn sec" onClick={() => setEligiendo(true)}>Elegir ilustración</button>
               </div>
             </div>
@@ -77,13 +77,13 @@ export default function EditorCategoria({ lista, id, propios, onGuardar, onCerra
             </div>
             <div className="il-grid" role="radiogroup" aria-label={temaActual?.t ?? 'Predeterminados'}>
               {tema === 'predeterminados'
-                ? [opcion(undefined, 'Planeta automático (el de siempre)', <span className="il-auto"><Ilustracion id={id} indice={indice} propios={propios} tam={50} /><small>Automático</small></span>),
-                  ...PLANETAS.map((p) => opcion(`pl-${p}`, nombreIlustracion(`pl-${p}`, id, indice, propios), <Ilustracion ic={`pl-${p}`} id={id} indice={indice} propios={propios} tam={60} />))]
-                : temaActual?.items.map((i) => opcion(i.id, i.t, <Ilustracion ic={i.id} id={id} indice={indice} propios={propios} tam={60} />))}
+                ? [opcion(undefined, 'Planeta automático (el de siempre)', <span className="il-auto"><Ilustracion id={id} indice={indice} tam={50} /><small>Automático</small></span>),
+                  ...PLANETAS.map((p) => opcion(`pl-${p}`, nombreIlustracion(`pl-${p}`, id, indice), <Ilustracion ic={`pl-${p}`} id={id} indice={indice} tam={60} />))]
+                : temaActual?.items.map((i) => opcion(i.id, i.t, <Ilustracion ic={i.id} id={id} indice={indice} tam={60} />))}
             </div>
             <div className="il-pie">
-              <span className="ec1-marco peq"><Ilustracion ic={ic} id={id} indice={indice} propios={propios} tam={40} /></span>
-              <small>{nombreIlustracion(ic, id, indice, propios)}</small>
+              <span className="ec1-marco peq"><Ilustracion ic={ic} id={id} indice={indice} tam={40} /></span>
+              <small>{nombreIlustracion(ic, id, indice)}</small>
               <button type="button" className="btn" onClick={() => setEligiendo(false)}>Usar esta</button>
             </div>
           </div>

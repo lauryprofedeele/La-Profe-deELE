@@ -6,7 +6,7 @@
 // - El nivel de los ESTUDIANTES (A1–C2, this.LV) es otra cosa y no cambia.
 // - Ilustración (cfg.cats[].ic): sin ic = su planeta de siempre (A1–C2 por id; las nuevas, por posición);
 //   'pl-A1'…'pl-C2' = un planeta concreto; otro valor = una ilustración de la biblioteca (public/ilus/<ic>.svg,
-//   generadas por scripts/ilustraciones.mjs). El menú ··· de cada tarjeta y el editor también son React.
+//   generadas por scripts/ilustraciones.mjs). Los planetas son los originales (sprite) en todas las cuentas. El menú ··· de cada tarjeta y el editor también son React.
 // - El editor (crear, renombrar, ordenar, eliminar si no tiene clases) es React: window.parent.thCategorias.
 const C = 'window.parent.thCategorias';
 export const PARCHES_CATEGORIAS = [
@@ -15,14 +15,13 @@ export const PARCHES_CATEGORIAS = [
 catIds(){return this.cats().map(c=>c.id)}
 lvlC(l){if(l==='TRIAL')return 'Prueba';const c=this.cats().find(x=>x.id===l);return c?c.t:(l||'')}
 catIc(id){/* ilustración guardada, validada */const c=this.cats().find(x=>x.id===id),ic=c&&typeof c.ic==='string'?c.ic:'';return /^(pl-(A1|A2|B1|B2|C1|C2)|[a-z]+-[a-z]+)$/.test(ic)?ic:''}
-catPropios(){return ((this.state&&this.state.cfg)||{}).marca==='laury'}
 catAuto(id){return this.LV.includes(id)?id:this.LV[Math.max(0,this.catIds().indexOf(id))%6]}
-catVer(id){const ic=this.catIc(id),p=ic.startsWith('pl-')?ic.slice(3):(ic?'':this.catAuto(id));if(!p)return{ilu:ic};if(this.catPropios())return{pl:p};return{ilu:'planetas-'+['lila','rosa','galaxia','tierra','anillo','estrella'][this.LV.indexOf(p)]}}
+catVer(id){const ic=this.catIc(id),p=ic.startsWith('pl-')?ic.slice(3):(ic?'':this.catAuto(id));return p?{pl:p}:{ilu:ic}}
 catPl(id){const v=this.catVer(id);return v.pl?'p-'+v.pl:'pl-ilu'}
 catSt(id){const v=this.catVer(id);return v.ilu?'background-image:url(/ilus/'+v.ilu+'.svg)':''}
-catMenu(id,e){try{const S=this.state,uso={};this.catIds().forEach(k=>{uso[k]=(S.classes||[]).filter(c=>c.level===k).length});const b=e&&(e.currentTarget||e.target),r=b&&b.closest?b.closest('button').getBoundingClientRect():null,fr=window.frameElement?window.frameElement.getBoundingClientRect():{left:0,top:0};${C}.menu({propios:this.catPropios(),id,x:r?fr.left+r.right:innerWidth/2,y:r?fr.top+r.bottom:innerHeight/2,lista:this.cats(),uso,guardar:n=>this.setState(s=>({cfg:{...s.cfg,cats:n},cfd:s.cfd?{...s.cfd,cats:n}:s.cfd}))})}catch(err){}}
+catMenu(id,e){try{const S=this.state,uso={};this.catIds().forEach(k=>{uso[k]=(S.classes||[]).filter(c=>c.level===k).length});const b=e&&(e.currentTarget||e.target),r=b&&b.closest?b.closest('button').getBoundingClientRect():null,fr=window.frameElement?window.frameElement.getBoundingClientRect():{left:0,top:0};${C}.menu({id,x:r?fr.left+r.right:innerWidth/2,y:r?fr.top+r.bottom:innerHeight/2,lista:this.cats(),uso,guardar:n=>this.setState(s=>({cfg:{...s.cfg,cats:n},cfd:s.cfd?{...s.cfd,cats:n}:s.cfd}))})}catch(err){}}
 chipsC(list,cur,set){return list.map(t=>({t:t==='Todos'?'Todos':this.lvlC(t),cls:cur===t?'on':'',pick:()=>set(t)}))}
-catEditar(){try{const S=this.state,uso={};this.catIds().forEach(id=>{uso[id]=(S.classes||[]).filter(c=>c.level===id).length});${C}.abrir(this.cats(),uso,this.catPropios(),n=>this.setState(s=>({cfg:{...s.cfg,cats:n},cfd:s.cfd?{...s.cfd,cats:n}:s.cfd})))}catch(e){}}
+catEditar(){try{const S=this.state,uso={};this.catIds().forEach(id=>{uso[id]=(S.classes||[]).filter(c=>c.level===id).length});${C}.abrir(this.cats(),uso,n=>this.setState(s=>({cfg:{...s.cfg,cats:n},cfd:s.cfd?{...s.cfd,cats:n}:s.cfd})))}catch(e){}}
 chips(list,cur,set){`],
   // Nueva clase: primera categoría (en el constructor aún no hay estado: A1).
   [`pdfName:'',title:'',level:'A1',`, `pdfName:'',title:'',level:(()=>{try{return this.catIds()[0]||'A1'}catch(e){return'A1'}})(),`],
@@ -48,13 +47,23 @@ chips(list,cur,set){`],
   [`scrChips:this.chips(['Todos','TRIAL',...LV],S.lv,`, `scrChips:this.chipsC(['Todos','TRIAL',...this.catIds()],S.lv,`],
   [`scrChips:['Todos','TRIAL',...LV].map(t=>({t:(t==='TRIAL'?'Prueba':t)+' ('+cntS(t)+')'`, `scrChips:['Todos','TRIAL',...this.catIds()].map(t=>({t:(t==='Todos'?'Todos':this.lvlC(t))+' ('+cntS(t)+')'`],
   [`ix=c=>c.level==='TRIAL'?-1:LV.indexOf(c.level)`, `ix=c=>c.level==='TRIAL'?-1:this.catIds().indexOf(c.level)`],
+  // Oliver astronauta: el mismo original en WebP ligero (el PNG pesa 2,1 MB). «assets/efe73419» conserva su clave de personalización.
+  [`src="./assets/efe73419ec6f72beea3948a6acbde414.png"`, `src="/brand/assets/efe73419-oliver.webp"`],
   // Barra lateral (tabletas): Oliver se adapta al alto disponible y se ve completo, sin scroll.
   // El CSS original le exige 190 px mínimos; en pantallas bajas no caben y quedaba cortado fuera de la barra.
   [`@media(pointer:coarse){.bk-ret{padding:5px 10px 5px 8px;min-height:30px}}\n</style>`,
     `@media(pointer:coarse){.bk-ret{padding:5px 10px 5px 8px;min-height:30px}}
 /* Aularys: Oliver completo en la barra lateral también en pantallas bajas (tabletas), sin scroll */
 @media(min-width:761px){.sb .mas{flex:1 1 0!important;min-height:0!important;object-fit:contain!important;object-position:center bottom!important}}
-@media(min-width:761px) and (max-height:860px){.sb .sbn>img{height:66px!important;margin-bottom:2px!important}.sb .sbn .nv{min-height:40px!important;padding-top:8px!important;padding-bottom:8px!important}.sb .sbn>hr{margin:4px 0!important}.sb .mas{margin-bottom:0!important;padding-bottom:6px!important}}
+@media(min-width:761px) and (max-height:860px){.sb .sbn>img{width:112px!important;height:78px!important;margin-bottom:2px!important}.sb .sbn .nv{min-height:40px!important;padding-top:8px!important;padding-bottom:8px!important}.sb .sbn>hr{margin:4px 0!important}}
+/* Oliver grande: ocupa todo el espacio libre; su luna se apoya en el borde inferior (solo sale de la barra la base de la luna) */
+@media(min-width:761px){.sb .mas{max-height:none!important;margin:6px -10px -26px!important;width:calc(100% + 20px)!important}}
+/* Pantallas bajas (tabletas en horizontal): perfil en una sola fila, con «Cerrar sesión» como icono, para darle más alto a Oliver */
+@media(min-width:761px) and (max-height:760px){.sb .ses-t{flex-wrap:nowrap!important;padding:5px 6px 5px 10px!important}.sb .ses-lo{flex:none;width:40px;min-height:40px!important;padding:0!important;gap:0;justify-content:center;font-size:0!important}.sb .mas{margin-top:2px!important}}
+@media(min-width:761px) and (max-height:680px){.sb{padding-top:4px!important}.sb .sbn{gap:0!important}.sb .sbn>img{width:86px!important;height:60px!important;margin-bottom:0!important}.sb .sbn>hr{margin:2px 0!important}.sb .ses-t{padding:2px 6px 2px 10px!important}.sb .ses-t .av{width:36px!important;height:36px!important}.sb .mas{margin-top:0!important;margin-bottom:-30px!important}}
+/* Imagen propia del profesor en el lugar de Oliver: conserva su presentación (sin recorte inferior en pantallas bajas) */
+@media(min-width:761px){.sb .mas[data-pe-aj]{max-height:340px!important}}
+@media(min-width:761px) and (max-height:860px){.sb .mas[data-pe-aj]{margin-bottom:0!important}}
 /* Biblioteca de clases: encabezado y botón para organizar categorías */
 .cl-cats{align-items:center;gap:10px;margin:4px 0 12px;flex-wrap:wrap}.cl-cats h2{margin:0}.cl-cats-ed{margin-left:auto}
 /* Ilustraciones de categoría (public/ilus) en el lugar del planeta */

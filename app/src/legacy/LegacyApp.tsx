@@ -64,10 +64,10 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const [editUsuario, setEditUsuario] = useState(false);
   const [editPantalla, setEditPantalla] = useState(false);
   const [editPw, setEditPw] = useState(false);
-  type MenuCat = { propios: boolean; id: string; x: number; y: number; lista: Categoria[]; uso: Record<string, number>; guardar: (c: Categoria[]) => void };
+  type MenuCat = { id: string; x: number; y: number; lista: Categoria[]; uso: Record<string, number>; guardar: (c: Categoria[]) => void };
   const [menuCat, setMenuCat] = useState<MenuCat | null>(null);
   const [editCat, setEditCat] = useState<MenuCat | null>(null);
-  const [cats, setCats] = useState<{ lista: Categoria[]; uso: Record<string, number>; propios: boolean; guardar: (c: Categoria[]) => void } | null>(null);
+  const [cats, setCats] = useState<{ lista: Categoria[]; uso: Record<string, number>; guardar: (c: Categoria[]) => void } | null>(null);
   // Plan: función bloqueada que se acaba de pulsar y sección bloqueada en pantalla.
   const tiene = (p: Permiso) => espacio.membresia === undefined || puede(espacio.membresia, p);
   const [avisoPlan, setAvisoPlan] = useState<Funcion | null>(null);
@@ -126,7 +126,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
     };
     // Clases › «Organizar categorías» (parche-categorias.mjs): solo en el panel propio de la profesora.
     const wc = window as unknown as { thCategorias?: object };
-    if (!espacio.soloLectura && !espacio.vistaPrevia) wc.thCategorias = { abrir: (lista: Categoria[], uso: Record<string, number>, propios: boolean, guardar: (c: Categoria[]) => void) => setCats({ lista, uso, propios, guardar }), menu: (m: MenuCat) => setMenuCat(m) };
+    if (!espacio.soloLectura && !espacio.vistaPrevia) wc.thCategorias = { abrir: (lista: Categoria[], uso: Record<string, number>, guardar: (c: Categoria[]) => void) => setCats({ lista, uso, guardar }), menu: (m: MenuCat) => setMenuCat(m) };
     else delete wc.thCategorias;
     const ws = window as unknown as { thSoloLectura?: boolean };
     ws.thSoloLectura = !!espacio.soloLectura;
@@ -263,8 +263,8 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
           }} />
       )}
       {menuCat && <MenuCategoria {...menuCat} onGuardar={menuCat.guardar} onEditar={() => { setEditCat(menuCat); setMenuCat(null); }} onCerrar={() => setMenuCat(null)} />}
-      {editCat && <EditorCategoria lista={editCat.lista} id={editCat.id} propios={editCat.propios} onGuardar={editCat.guardar} onCerrar={() => setEditCat(null)} />}
-      {cats && <EditorCategorias inicial={cats.lista} uso={cats.uso} propios={cats.propios} onGuardar={cats.guardar} onCerrar={() => setCats(null)} />}
+      {editCat && <EditorCategoria lista={editCat.lista} id={editCat.id} onGuardar={editCat.guardar} onCerrar={() => setEditCat(null)} />}
+      {cats && <EditorCategorias inicial={cats.lista} uso={cats.uso} onGuardar={cats.guardar} onCerrar={() => setCats(null)} />}
       {editPw && espacio.contrasena && (
         <EditorContrasena gestor={espacio.contrasena} usuario={usuario || null} onCerrar={() => setEditPw(false)} />
       )}

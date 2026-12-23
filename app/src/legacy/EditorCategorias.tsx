@@ -12,8 +12,8 @@ const nuevoId = () => 'k' + Date.now().toString(36) + Math.random().toString(36)
  * Solo se puede eliminar una categoría sin clases (así no se pierde ninguna clase, diapositiva ni material).
  * Los cambios se aplican al pulsar «Guardar».
  */
-export default function EditorCategorias({ inicial, uso, propios, onGuardar, onCerrar }: {
-  inicial: Categoria[]; uso: Record<string, number>; propios: boolean; onGuardar: (c: Categoria[]) => void; onCerrar: () => void;
+export default function EditorCategorias({ inicial, uso, onGuardar, onCerrar }: {
+  inicial: Categoria[]; uso: Record<string, number>; onGuardar: (c: Categoria[]) => void; onCerrar: () => void;
 }) {
   const [lista, setLista] = useState<Categoria[]>(() => inicial.map((c) => ({ ...c })));
   const [aviso, setAviso] = useState('');
@@ -41,7 +41,7 @@ export default function EditorCategorias({ inicial, uso, propios, onGuardar, onC
         <ol className="ec-lista">
           {lista.map((c, i) => (
             <li key={c.id}>
-              <span className="ec-mini" aria-hidden="true"><Ilustracion ic={c.ic} id={c.id} indice={i} propios={propios} tam={30} /></span>
+              <span className="ec-mini" aria-hidden="true"><Ilustracion ic={c.ic} id={c.id} indice={i} tam={30} /></span>
               <input value={c.t} maxLength={40} aria-label={`Nombre de la categoría ${i + 1}`}
                 onChange={(e) => { const t = e.target.value; setLista((l) => l.map((x) => (x.id === c.id ? { ...x, t } : x))); }} />
               <small className="ec-n">{uso[c.id] ? `${uso[c.id]} ${uso[c.id] === 1 ? 'clase' : 'clases'}` : 'Vacía'}</small>

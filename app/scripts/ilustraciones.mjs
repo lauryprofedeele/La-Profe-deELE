@@ -49,8 +49,7 @@ const cuna = (cx, cy, r, a0, a1) => { const p = (a) => [cx + r * Math.cos(a * Ma
 
 // ---------------- Colección ----------------
 const TEMAS = [
-  // Planetas propios de Aularys: los «Predeterminados» de las cuentas nuevas (los planetas de la app original
-  // son imágenes personales de La Profe Laury y solo se ven en su cuenta; ver legacy/identidad.ts).
+  // Planetas dibujados: ya no se usan (los predeterminados son los planetas originales, sprite bad37b7e, en todas las cuentas).
   ['planetas', 'Planetas', {
     lila: ['Planeta lila', () => [C(62, 66, 46, 'lav'), C(44, 50, 9, 'mor', 3), C(76, 84, 12, 'mor', 3), C(84, 50, 6, 'mor', 3), C(46, 90, 5, 'mor', 3), C(62, 68, 4.5, 'mor', 2.5),
       H(40, 36, 10, 5), S(108, 20, 9), S(118, 38, 5), S(16, 108, 6)]],

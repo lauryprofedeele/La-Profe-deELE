@@ -61,8 +61,8 @@ Estilo de referencia: los planetas de la Biblioteca de clases y Oliver.
 - Ligeramente 3D, amable, sin texto salvo cuando es el motivo (letras, números).
 - Entrega: SVG optimizado o WebP con alfa; cada pieza < 30 KB, carga diferida.
 - Colección actual: `app/public/ilus/*.svg` (generador `app/scripts/ilustraciones.mjs`). Los planetas
-  originales (sprite WebP) son imágenes personales de La Profe Laury: solo en su cuenta
-  (`app/src/legacy/identidad.ts`); las demás cuentas usan los planetas propios de Aularys.
+  originales (sprite WebP, `legacy/assets/bad37b7e…`) y Oliver astronauta (`/brand/assets/efe73419-oliver.webp`) son los
+  predeterminados de todas las cuentas y planes; no dibujar versiones alternativas.
 
 ## 6. Responsive
 

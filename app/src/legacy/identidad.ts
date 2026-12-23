@@ -1,6 +1,6 @@
 // Identidad visual por cuenta.
 // - La cuenta con `cfg.marca === 'laury'` ve la app original tal cual (salvo lo que ella misma personalice).
-// - Cualquier otra cuenta parte de la identidad neutra de Aularys: sin el logo, el gato astronauta,
+// - Cualquier otra cuenta parte de la identidad neutra de Aularys: sin el logo,
 //   los banners ni las ilustraciones personales de La Profe Laury, y con su propio nombre público.
 // - Cada cuenta puede reemplazar, ajustar u ocultar cada imagen y cambiar su nombre de marca
 //   (sección `identidad` en la nube, solo suya). Los lápices aparecen en el modo «Personalizar».
@@ -16,7 +16,7 @@ export type Ranura =
   | { tipo: 'texto'; clave: 'nombre'; etiqueta: string; valor: string };
 
 /** Imágenes personales de La Profe Laury dentro de legacy/assets (por fragmento del nombre). */
-const PERSONALES = ['efe73419', 'dfd31e02', '8eeaf0fe', '4812b0ea', '7b368d87', 'f49ba286', 'b9a1f859', 'a205e88c', 'cf379f68', 'bad37b7e', '/_blob/'];
+const PERSONALES = ['dfd31e02', '8eeaf0fe', '4812b0ea', '7b368d87', 'f49ba286', 'b9a1f859', 'a205e88c', 'cf379f68', '/_blob/'];
 export const LOGO = '527617ff';
 /** Lápiz minimalista (Lucide «pencil») para todos los controles de personalización. */
 export const LAPIZ_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
@@ -31,8 +31,7 @@ const ETIQUETAS: Record<string, string> = {
   'blob-5fe1ae9f': 'Banner de Editar scripts', 'blob-6524ac86': 'Banner de Búsqueda', 'blob-23f35c93': 'Banner de Ajustes', avatar: 'Foto del menú',
 };
 
-const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!important}`).join('')
-  + '.pl:not(.pl-ilu){background-image:none!important}';
+const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!important}`).join('');
 const CSS_EDITOR = `/* Banner de Aularys: siempre entero (sin deformar ni recortar); si sobra ancho, el mismo banner difuminado detrás. */
 .ban:has(>img.pe-pred){position:relative;isolation:isolate;aspect-ratio:auto!important;max-height:none!important;background:#33207f}
 .ban:has(>img.pe-pred)::before{content:'';position:absolute;inset:-24px;z-index:-1;background:var(--bi) center/cover;filter:blur(16px)}
