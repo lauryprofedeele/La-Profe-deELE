@@ -57,6 +57,9 @@ const CSS_EDITOR = `/* Banner de Aularys: una sola imagen de extremo a extremo. 
 /* Banner propio con encuadre guardado: mismo cálculo que la vista previa del editor (Encuadre.tsx) en todas las pantallas. */
 .ban:has(>img.pe-enc){position:relative;aspect-ratio:var(--enc)!important;height:auto!important;max-height:none!important;overflow:hidden;background:#efe4fb}
 .ban>img.pe-enc{position:absolute!important;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;object-fit:contain!important;transform:scale(var(--z));transform-origin:var(--enc-p);object-position:var(--enc-p)!important}
+/* Banner de Aula (profesor y estudiante): mismo tamaño en todas las cuentas y pantallas, también con imagen original o propia. */
+.ban>img:is([data-pe-clave="a205e88c"],[data-pe-clave="cf379f68"]):not(.pe-enc){aspect-ratio:${proporcionBanner('a205e88c')}!important;height:auto!important;max-height:none!important}
+.ban>img:is([data-pe-clave="a205e88c"],[data-pe-clave="cf379f68"]):not(.pe-enc,[data-pe-aj]){object-fit:cover!important}
 /* Banner de frase: mismo espacio (2000:479) en todas las cuentas. El original de La Profe Laury (1400×291) se ve entero, apoyado
    abajo; detrás, la continuación de su cielo lila rellena los píxeles de arriba. */
 img.frs{aspect-ratio:2000/479}
