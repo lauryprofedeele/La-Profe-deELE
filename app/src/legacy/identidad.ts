@@ -6,7 +6,7 @@
 //   (sección `identidad` en la nube, solo suya). Los lápices aparecen en el modo «Personalizar».
 // No modifica legacy/: actúa sobre el documento del iframe y se puede retirar quitando la llamada.
 
-import { BANNER_INICIO, bannerPredeterminado, proporcionBanner, type VersionInicio } from './banners';
+import { BANNER_FRASE, BANNER_INICIO, bannerPredeterminado, proporcionBanner, type VersionInicio } from './banners';
 
 export type CfgVisual = { marca?: string; pub?: string; name?: string; photo?: string };
 export type AjusteImg = { url?: string; oculto?: boolean; ajuste?: 'cover' | 'contain'; pos?: string; /** Solo banners ajustados con el editor de encuadre: zoom respecto a la imagen completa (≥ 1). Sin él, la imagen se muestra como antes. */ zoom?: number };
@@ -42,6 +42,8 @@ const CSS_EDITOR = `/* Banner de Aularys: una sola imagen de extremo a extremo. 
 /* Banner propio con encuadre guardado: mismo cálculo que la vista previa del editor (Encuadre.tsx) en todas las pantallas. */
 .ban:has(>img.pe-enc){position:relative;aspect-ratio:var(--enc)!important;height:auto!important;max-height:none!important;overflow:hidden;background:#efe4fb}
 .ban>img.pe-enc{position:absolute!important;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;object-fit:contain!important;transform:scale(var(--z));transform-origin:var(--enc-p);object-position:var(--enc-p)!important}
+/* Banner de frase con encuadre guardado: no tiene marco, así que la imagen se pinta como fondo con la misma posición y zoom. */
+img.pe-enc-f{display:block;width:100%!important;height:auto!important;aspect-ratio:var(--enc)!important;object-fit:contain;object-position:-200vw 0!important;background-color:#efe4fb;background-repeat:no-repeat}
 html:not(.pe-editando) .ban:has(>img.pe-oculta){display:none!important}
 .pe-inicio{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#ffffffd9;color:#5b1f8e;cursor:pointer;box-shadow:0 1px 6px #3b0f5f33}
 .pe-inicio::after{content:'';position:absolute;inset:-6px;border-radius:50%}
@@ -137,6 +139,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       const enc = !!a?.url && !!a.zoom && !!img.parentElement?.classList.contains('ban');
       img.classList.toggle('pe-enc', enc);
       if (enc) { img.style.setProperty('--z', String(a!.zoom)); img.style.setProperty('--enc-p', a!.pos || '50% 50%'); img.parentElement!.style.setProperty('--enc', String(proporcionBanner(k, !neutro))); }
+      encuadreFrase(img, a?.url && a.zoom && k === BANNER_FRASE ? a : undefined);
       img.classList.toggle('pe-oculta', ocultar);
       // Lo que no se puede editar aquí (p. ej. en la vista de estudiante) sigue oculto también al personalizar.
       img.classList.toggle('pe-fija', ocultar && !!op.editable && !op.editable({ tipo: 'img', clave: k, etiqueta: '', actual: '', forma: 'img' }));
@@ -182,6 +185,20 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
     if (editando) colocarLapices();
   };
 
+  const fondoFrase = new WeakMap<HTMLImageElement, AjusteImg>(); // evita repintar la misma imagen en cada cambio de la página
+  /** Mismo cálculo que `.pe-enc`: tamaño = imagen completa × zoom. Necesita las medidas reales; al cargar la imagen se repite. */
+  const encuadreFrase = (img: HTMLImageElement, a?: AjusteImg) => {
+    if (!a) { if (img.classList.contains('pe-enc-f')) { img.classList.remove('pe-enc-f'); img.style.background = ''; } return; }
+    const espacio = proporcionBanner(BANNER_FRASE), r = img.complete && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0;
+    img.style.setProperty('--enc', String(espacio));
+    if (!r) { img.addEventListener('load', programar, { once: true }); return; }
+    if (fondoFrase.get(img) === a && img.classList.contains('pe-enc-f')) return;
+    fondoFrase.set(img, a);
+    img.style.backgroundImage = `url("${a.url}")`; img.style.backgroundPosition = a.pos || '50% 50%';
+    img.style.backgroundSize = `${Math.min(1, r / espacio) * a.zoom! * 100}% ${Math.min(1, espacio / r) * a.zoom! * 100}%`;
+    img.classList.add('pe-enc-f');
+  };
+
   // ---- Menú ··· del banner de Inicio ----
   const botonInicio = (ban: HTMLElement, si: boolean) => {
     const ya = ban.querySelector('.pe-inicio');
@@ -204,7 +221,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       const k = el.dataset.peClave!;
       const forma = el.tagName === 'IMG' ? 'img' : 'avatar';
       objetivos.push({ el, r: { tipo: 'img', clave: k, etiqueta: etiquetaDe(k), actual: el.tagName === 'IMG' && !el.classList.contains('pe-oculta') ? ruta(el.getAttribute('src') || '') : '', forma,
-        proporcion: el.parentElement?.classList.contains('ban') ? proporcionBanner(k, esCuentaLaury(op.cfg())) : undefined,
+        proporcion: k === BANNER_FRASE || el.parentElement?.classList.contains('ban') ? proporcionBanner(k, esCuentaLaury(op.cfg())) : undefined,
         encuadreY: el.classList.contains('pe-pred') ? parseFloat(el.style.getPropertyValue('--pos')) : undefined, predeterminado: !esCuentaLaury(op.cfg()) && !!bannerPredeterminado(k) } });
     }
     // El nombre y la foto del profesor no tienen lápiz: se cambian solo en Ajustes › Perfil y cuenta.

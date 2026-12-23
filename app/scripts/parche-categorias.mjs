@@ -61,6 +61,11 @@ chips(list,cur,set){`],
 /* Pantallas bajas (tabletas en horizontal): perfil en una sola fila, con «Cerrar sesión» como icono, para darle más alto a Oliver */
 @media(min-width:761px) and (max-height:760px){.sb .ses-t{flex-wrap:nowrap!important;padding:5px 6px 5px 10px!important}.sb .ses-lo{flex:none;width:40px;min-height:40px!important;padding:0!important;gap:0;justify-content:center;font-size:0!important}.sb .mas{margin-top:2px!important}}
 @media(min-width:761px) and (max-height:680px){.sb{padding-top:4px!important}.sb .sbn{gap:0!important}.sb .sbn>img{width:86px!important;height:60px!important;margin-bottom:0!important}.sb .sbn>hr{margin:2px 0!important}.sb .ses-t{padding:2px 6px 2px 10px!important}.sb .ses-t .av{width:36px!important;height:36px!important}.sb .mas{margin-top:0!important;margin-bottom:-30px!important}}
+/* Logo predeterminado de Aularys más grande: el recuadro recorta solo el margen vacío del archivo (464×328, dibujo 416×143). Los logos propios y el de La Profe Laury no cambian */
+@media(min-width:761px){html.pe-neutro .sb .sbn>img:not([data-pe-aj]){width:168px!important;height:62px!important;object-position:center!important}}
+@media(min-width:761px) and (max-height:860px){html.pe-neutro .sb .sbn>img:not([data-pe-aj]){width:160px!important;height:58px!important}}
+@media(min-width:761px) and (max-height:680px),(min-width:761px) and (max-width:1000px){html.pe-neutro .sb .sbn>img:not([data-pe-aj]){width:142px!important;height:52px!important}}
+@media(max-width:760px){html.pe-neutro .mtop-l:not([data-pe-aj]){width:92px;max-width:none;height:34px;object-fit:cover;object-position:center}}
 /* Oliver predeterminado: en computador y en tableta en horizontal. En tableta en vertical y celular no se muestra; las imágenes propias y la cuenta de La Profe Laury no cambian */
 @media(hover:none) and (pointer:coarse) and (orientation:portrait){html.pe-neutro .sb .mas:not([data-pe-aj]){display:none!important}}
 /* Imagen propia del profesor en el lugar de Oliver: conserva su presentación (sin recorte inferior en pantallas bajas) */

@@ -57,6 +57,10 @@ writeFileSync(path.join(dist, '_headers'), `# Generado por scripts/prerender-sit
   ! X-Robots-Tag
 /sitio/*
   ! X-Robots-Tag
+/favicon.ico
+  ! X-Robots-Tag
+/brand/iconos/*
+  ! X-Robots-Tag
 /robots.txt
   ! X-Robots-Tag
 /sitemap.xml
