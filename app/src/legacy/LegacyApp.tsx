@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { iniciarPuente, type EstadoSync } from './bridge';
-import DialogoDiseno from './DialogoDiseno';
-import { recuperar, restaurar } from './disenos';
-import { vigilarIdentidad, type Identidad, type Ranura } from './identidad';
+import { aBlob, esSubida, type Biblioteca } from './biblioteca';
+import { aplicarCambio, vigilarIdentidad, type Identidad, type Ranura } from './identidad';
 import Lapiz from './Lapiz';
 import Editor from './Editor';
 import { Logotipo } from '../App';
@@ -39,6 +38,8 @@ export interface Espacio {
   soloLectura?: boolean;
   /** Membresía del profesor: lo que su plan no incluye se ve bloqueado. Sin ella no se limita nada (modo local, aula de estudiante). */
   membresia?: Membresia | null;
+  /** Imágenes usadas antes en el panel, para reutilizarlas al personalizar. */
+  biblioteca?: Biblioteca;
   /** Panel de la profesora: abre la vista de estudiante (con su estudiante de demostración). */
   onVistaEstudiante?: () => void;
   /** Vista de estudiante de la profesora: datos de demostración, sin guardar nada; en Pro Plus edita logo y banners. */
@@ -74,7 +75,6 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const tiene = (p: Permiso) => espacio.membresia === undefined || puede(espacio.membresia, p);
   const [avisoPlan, setAvisoPlan] = useState<Funcion | null>(null);
   const [cerrada, setCerrada] = useState<Permiso | null>(null);
-  const [diseno, setDiseno] = useState<'restaurar' | 'volver' | null>(null);
   /** Aviso de «Vista de estudiante»: abierto al entrar; minimizado queda una pestaña en el borde. */
   const [aviso, setAviso] = useState(true);
   const [selInicio, setSelInicio] = useState<HTMLElement | null>(null);
@@ -184,7 +184,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
           control.current?.detener();
           control.current = vigilarIdentidad(d, {
             usuario: () => (espacio.soloLectura || vista ? '' : usuarioRef.current),
-            cfg: () => puente.current?.cfg(), identidad: () => puente.current?.identidad() || {}, onEditar: setRanura,
+            cfg: () => puente.current?.cfg(), identidad: () => puente.current?.identidad() || {}, onEditar: (r) => setRanura(vista ? conBase(r, vista.identidad({})) : r),
             bannersPropios: () => tiene('personalizar_espacio'),
             onBannerInicio: vista || espacio.soloLectura ? undefined : setSelInicio,
             editable: vista ? (r) => r.tipo === 'img' && esRanuraPanel(r.clave) : undefined,
@@ -223,20 +223,11 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
       {avisoPlan && <AvisoPlan funcion={avisoPlan} onCerrar={() => setAvisoPlan(null)} />}
       {selInicio && puente.current && (
         <SelectorInicio boton={selInicio} actual={puente.current.identidad().inicio || '1'} onCerrar={() => setSelInicio(null)}
-          onElegir={async (v) => { await puente.current!.guardarIdentidad({ ...puente.current!.identidad(), inicio: v }); control.current?.refrescar(); }} />
+          onElegir={async (v) => { await puente.current!.cambiarIdentidad((id) => ({ ...id, inicio: v })); control.current?.refrescar(); }} />
       )}
-      {editando && !ranura && !diseno && (
+      {editando && !ranura && (
         <div className="pe-aviso"><span>Pulsa un lápiz <Lapiz /> para cambiar {vista ? 'el logo o un banner de tus estudiantes' : 'esa imagen o texto'}</span>
-          {!vista && <span className="pe-aviso-b">
-            <button type="button" onClick={() => setDiseno('restaurar')}>Restaurar diseño predeterminado</button>
-            {!!puente.current?.disenos().length && <button type="button" onClick={() => setDiseno('volver')}>Volver a mi diseño anterior</button>}
-          </span>}
         </div>
-      )}
-      {diseno && puente.current && (
-        <DialogoDiseno modo={diseno} identidad={puente.current.identidad()} disenos={puente.current.disenos()} cfg={puente.current.cfg()} onCerrar={() => setDiseno(null)}
-          onRestaurar={async () => { const p = puente.current!; await p.cambiarDiseno(restaurar(p.identidad(), p.disenos(), p.cfg())); control.current?.refrescar(); }}
-          onVolver={async (d) => { const p = puente.current!; await p.cambiarDiseno(recuperar(p.identidad(), p.disenos(), d, p.cfg())); control.current?.refrescar(); }} />
       )}
       {vista && !aviso && (
         <button type="button" className="pe-previa-min" autoFocus onClick={() => setAviso(true)} aria-expanded={false} title="Mostrar el aviso de Vista de estudiante" aria-label="Mostrar el aviso de Vista de estudiante">
@@ -257,13 +248,19 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
         </div>
       )}
       {ranura && puente.current && (
-        <Editor ranura={ranura} identidad={puente.current.identidad()}
-          onGuardar={async (n) => {
+        <Editor ranura={ranura} identidad={puente.current.identidad()} biblioteca={espacio.biblioteca}
+          onGuardar={async (c) => {
+            const k = ranura.clave, archivar = async (u?: string) => { if (espacio.biblioteca && u !== c.img?.url && esSubida(u)) await espacio.biblioteca.guardar(await aBlob(u!)); };
             if (vista?.panel) {
+              await archivar(puente.current!.identidad().imgs?.[k]?.url);
               // Vista de estudiante (Pro Plus): se guarda solo la ranura editada, en la personalización del panel.
-              const p = await vista.panel.guardar(ranura.clave, ranura.tipo === 'img' ? n.imgs?.[ranura.clave] ?? null : null);
+              const p = await vista.panel.guardar(k, c.img ?? null);
               puente.current!.mostrarIdentidad(vista.identidad(p));
-            } else await puente.current!.guardarIdentidad(n);
+            } else await puente.current!.cambiarIdentidad(async (id) => {
+              // La imagen que se sustituye se guarda antes en «Mis imágenes anteriores»: si eso falla, no se cambia nada.
+              await archivar(id.imgs?.[k]?.url);
+              return aplicarCambio(id, k, c);
+            });
             control.current?.refrescar();
           }}
           onCerrar={() => setRanura(null)} />
@@ -300,6 +297,14 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
       {!espacio.soloLectura && <div className={`sync sync-${sync}`} role="status" aria-live="polite" title={TEXTO[sync]}><span className="sync-t">{TEXTO[sync]}</span></div>}
     </>
   );
+}
+
+/** Vista de estudiante: sin imagen propia del panel se ve la del profesor. Si la tiene, es ella la que se recupera al quitar la del panel. */
+function conBase(r: Ranura, profesor: Identidad): Ranura {
+  const a = r.tipo === 'img' ? profesor.imgs?.[r.clave] : undefined;
+  if (r.tipo !== 'img' || !a) return r;
+  const resto = r.opciones.filter((o) => o.src !== a.url).map((o) => ({ ...o, base: false }));
+  return { ...r, opciones: a.url ? [{ id: 'panel', nombre: 'La de tu panel', src: a.url, base: true }, ...resto] : resto };
 }
 
 /**

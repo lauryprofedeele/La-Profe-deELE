@@ -57,8 +57,8 @@ export function gestorPanel(sb: SupabaseClient, uid: string, inicial: PanelEstud
       const encaje = { ajuste: cambio?.ajuste || 'cover', pos: cambio?.pos || '50% 50%', ...(cambio?.zoom ? { zoom: cambio.zoom } : {}) } as const;
       const previa = panel.imgs?.[clave]?.url;
       if (!cambio) delete imgs[clave];
-      else if (cambio.url && (cambio.url.startsWith('data:') || (cambio.zoom && !previa))) {
-        // Imagen nueva, o el banner que ya se veía (de Aularys o del profesor) con otro encuadre.
+      else if (cambio.url && (!previa || !cambio.url.endsWith('/' + previa))) {
+        // Imagen nueva, anterior o predeterminada (de Aularys o del profesor).
         const blob = await (await fetch(cambio.url)).blob();
         const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/jpeg' ? 'jpg' : 'webp';
         const ruta = `${uid}/panel-${clave}-${Date.now().toString(36)}.${ext}`;
@@ -67,8 +67,7 @@ export function gestorPanel(sb: SupabaseClient, uid: string, inicial: PanelEstud
         imgs[clave] = { url: ruta, ...encaje };
       } else if (cambio.url) {
         // Solo cambió el encaje o la posición: se conserva la imagen ya guardada.
-        if (!previa) throw new Error('Sube una imagen nueva.');
-        imgs[clave] = { url: previa, ...encaje };
+        imgs[clave] = { url: previa!, ...encaje };
       } else imgs[clave] = { oculto: true };
       const nuevo: PanelEstudiante = { imgs };
       const r = await sb.rpc('guardar_panel_estudiante', { p: nuevo });

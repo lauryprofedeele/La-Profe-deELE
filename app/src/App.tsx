@@ -10,6 +10,7 @@ import LegacyApp, { type Espacio } from './legacy/LegacyApp';
 import { RESERVADOS, construirRuta, leerRuta, slugValido, sugerirSlug } from './rutas/rutas';
 import { usuarioValido } from './acceso/usuario';
 import { nubeEstudiante, nubeLocal, nubeSupabase, type Nube } from './legacy/store';
+import { bibliotecaLocal, bibliotecaSupabase } from './legacy/biblioteca';
 import { gestorEstudiantesLocal, type GestorEstudiantes } from './acceso/estudiantes';
 import { cargarMembresia, conPanel, diasDePrueba, gestorPanel, type Membresia, type PlanEfectivo, type PanelEstudiante } from './acceso/membresia';
 import type { Identidad } from './legacy/identidad';
@@ -177,6 +178,7 @@ function ConNube({ session }: { session: Session }) {
       apariencia: gestorAparienciaNube(session.user.id, !!perfil.marcaPropia),
       contrasena: gestorContrasenaNube(supabase!, supabaseUrl!, supabaseAnon!),
       estudiantes: gestorEstudiantesNube(),
+      biblioteca: bibliotecaSupabase(supabase!, session.user.id),
     };
   }, [perfil, session.user.id, abrirVista]);
   const nube = useMemo(() => (espacio ? nubeSupabase(supabase!, session.user.id) : null), [espacio, session.user.id]);
@@ -230,6 +232,7 @@ function VistaEstudiante({ datos, slug, uid, membresia, onVolver }: { datos: Vis
     history.replaceState(null, '', construirRuta(slug, ['estudiante', DEMO, 'inicio']));
     return {
       slug, area: 'estudiante', soloLectura: true,
+      biblioteca: datos.plan === 'pro_plus' ? bibliotecaSupabase(supabase!, uid) : undefined,
       vistaPrevia: {
         plan: datos.plan, diasPrueba: membresia ? diasDePrueba(membresia) : 0,
         panel: datos.plan === 'pro_plus' ? gestorPanel(supabase!, uid, datos.panel) : undefined,
@@ -295,6 +298,7 @@ function ModoLocalProfe() {
       apariencia: gestorAparienciaLocal(),
       estudiantes: gestorEstudiantesLocal(),
       membresia: membresiaLocal(),
+      biblioteca: bibliotecaLocal(nube),
     };
   }, []);
   return <LegacyApp nube={nube} onSalir={salir} espacio={espacio} />;

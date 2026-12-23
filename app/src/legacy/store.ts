@@ -5,6 +5,8 @@ export type LegacyStore = 'tl2files' | 'tl2db-kv' | 'localStorage-tl2f';
 /** Almacén remoto del estado (secciones) y los archivos de la app original. */
 export interface Nube {
   cargarSecciones(): Promise<Record<string, unknown>>;
+  /** Una sola sección, tal como está ahora en la nube. */
+  cargarSeccion(seccion: string): Promise<unknown>;
   guardarSecciones(cambios: Record<string, string>): Promise<void>;
   subirArchivo(store: LegacyStore, clave: string, datos: Blob): Promise<void>;
   bajarArchivo(store: LegacyStore, clave: string): Promise<Blob | null>;
@@ -32,6 +34,11 @@ export function nubeSupabase(sb: SupabaseClient, teacherId: string): Nube {
       if (error) throw error;
       for (const r of data ?? []) out[r.section as string] = r.data;
       return out;
+    },
+    async cargarSeccion(seccion) {
+      const { data, error } = await sb.from('app_sections').select('data').eq('teacher_id', teacherId).eq('section', seccion).maybeSingle();
+      if (error) throw error;
+      return data?.data ?? null;
     },
     async guardarSecciones(cambios) {
       const filas = await Promise.all(Object.entries(cambios).map(async ([section, json]) => ({
@@ -85,6 +92,7 @@ export function nubeLocal(): Nube {
         c.onsuccess = () => { const x = c.result; if (x) { out[String(x.key)] = x.value; x.continue(); } else ok(out); };
       });
     },
+    async cargarSeccion(seccion) { return (await tx<unknown>('secciones', 'readonly', (s) => s.get(seccion))) ?? null; },
     async guardarSecciones(cambios) { await tx('secciones', 'readwrite', (s) => { for (const [k, v] of Object.entries(cambios)) s.put(JSON.parse(v), k); }); },
     async subirArchivo(store, clave, datos) { await tx('archivos', 'readwrite', (s) => s.put(datos, `${store}|${clave}`)); },
     async bajarArchivo(store, clave) { return (await tx<Blob>('archivos', 'readonly', (s) => s.get(`${store}|${clave}`))) ?? null; },
@@ -103,6 +111,7 @@ export function nubeLocal(): Nube {
 export function nubeEstudiante(base: Nube, secciones: Record<string, unknown>): Nube {
   return {
     cargarSecciones: async () => secciones,
+    cargarSeccion: async (s) => secciones[s] ?? null,
     guardarSecciones: async () => {},
     subirArchivo: async () => {},
     bajarArchivo: (store, clave) => base.bajarArchivo(store, clave),
