@@ -95,6 +95,8 @@ Estilo de referencia: los planetas de la Biblioteca de clases y Oliver.
 
 ## 8. Cómo aplicar cambios
 
+- Un solo diseño para todas las cuentas (también La Profe Laury); solo se conservan las personalizaciones de cada profesor. Ver `CLAUDE.md`.
+- Panel del estudiante: sin encabezado general. El nombre va en la barra lateral y el avance, en «Mi progreso» (`.ae-pr`), solo en Mis clases.
 - La app original (iframe `/legacy/Main.dc.html`) solo se modifica con parches en `app/scripts/parche-*.mjs`.
 - Estilos del shell React: `app/src/styles.css`. Reutilizar tokens de esta guía; no añadir librerías UI.
 - Verificar en navegador (tableta incluida) antes de dar algo por terminado.

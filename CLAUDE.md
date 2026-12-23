@@ -7,6 +7,11 @@
   usa su modo «Launcher unavailable» leyendo `PRODUCT.md` y `DESIGN.md`.
 - UI/UX Pro Max: su sistema maestro es `design-system/aularys/MASTER.md` (remite a `DESIGN.md`); nunca uses
   `--force` ni generes otro sistema de diseño. Sus búsquedas necesitan Python 3 (no instalado): úsala como guía.
+- Regla general: las mejoras de funciones, componentes, distribución, tamaños, responsive y correcciones se aplican a
+  **todos** los profesores y estudiantes, incluida la cuenta de La Profe Laury. Nada de versiones distintas de una misma
+  función por cuenta: no condicionar a `marca==='laury'` ni a `pe-neutro` salvo para elegir la imagen o el texto de marca.
+  Única excepción: lo que cada profesor personalizó (banners, logos, imágenes, encuadres, textos), que se conserva exactamente.
+  Una actualización nunca lo sobrescribe ni lo restaura; los predeterminados nuevos son solo la alternativa.
 - App original: solo con parches en `app/scripts/parche-*.mjs`. Shell React: `app/`.
 - Nunca: commitear `HANDOFF.md` ni `.claude/launch.json`; tocar pagos; datos ficticios en producción;
   migraciones con DROP/DELETE/TRUNCATE. Push a `main` = publicación en producción.

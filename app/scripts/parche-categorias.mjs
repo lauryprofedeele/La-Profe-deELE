@@ -47,6 +47,9 @@ chips(list,cur,set){`],
   [`scrChips:this.chips(['Todos','TRIAL',...LV],S.lv,`, `scrChips:this.chipsC(['Todos','TRIAL',...this.catIds()],S.lv,`],
   [`scrChips:['Todos','TRIAL',...LV].map(t=>({t:(t==='TRIAL'?'Prueba':t)+' ('+cntS(t)+')'`, `scrChips:['Todos','TRIAL',...this.catIds()].map(t=>({t:(t==='Todos'?'Todos':this.lvlC(t))+' ('+cntS(t)+')'`],
   [`ix=c=>c.level==='TRIAL'?-1:LV.indexOf(c.level)`, `ix=c=>c.level==='TRIAL'?-1:this.catIds().indexOf(c.level)`],
+  // Panel del estudiante: el encabezado «Aula de …» se repetía en todas las secciones. Queda solo en Mis clases, como «Mi progreso» compacto (.ae-pr).
+  [`<div class="card ae-hd" style="{{au.ae.hdS}}"><div class="au-hd"><div class="av" style="{{au.ae.avs}};width:76px;height:76px;font-size:30px">{{au.ae.ini}}</div><div class="kv" style="flex:1 1 200px"><h1 style="margin:0">Aula de {{au.ae.name}}</h1><span class="pill">Nivel {{au.ae.level}}</span></div><div class="kv" style="flex:1 1 220px"><small>🎯 Objetivo</small>{{au.ae.goal}}</div><div class="kv" style="flex:1 1 200px"><small>📊 Progreso</small><b>{{au.ae.d}} de {{au.ae.t}} clases · {{au.ae.pct}}%</b><div class="bar" style="margin-top:6px"><i style="width:{{au.ae.pct}}%"></i></div></div></div></div>`,
+    `<sc-if value="{{au.ae.sClases}}" hint-placeholder-val="{{false}}"><section class="card ae-pr" aria-label="Mi progreso"><div class="ae-pr-t"><h2>Mi progreso</h2><span class="pill">Nivel {{au.ae.level}}</span></div><div class="ae-pr-c"><small>🎯 Objetivo</small><span>{{au.ae.goal}}</span></div><div class="ae-pr-c"><small>📊 Clases completadas</small><b>{{au.ae.d}} de {{au.ae.t}} · {{au.ae.pct}}%</b><div class="bar" aria-hidden="true"><i style="width:{{au.ae.pct}}%"></i></div></div></section></sc-if>`],
   // Oliver (profesores) y Pelusa (estudiantes) astronautas en 3D: predeterminados de todas las cuentas. «assets/<clave>» conserva su clave de personalización. Los archivos anteriores siguen publicados.
   [`src="./assets/efe73419ec6f72beea3948a6acbde414.png"`, `src="/brand/assets/efe73419-oliver-3d.webp"`],
   [`src="./assets/b9a1f85936f82d03196a8ce803cbafc9.webp"`, `src="/brand/assets/b9a1f859-pelusa-3d.webp"`],
@@ -67,8 +70,8 @@ chips(list,cur,set){`],
 @media(min-width:761px) and (max-height:860px){html.pe-neutro .sb .sbn>img:not([data-pe-aj]){width:160px!important;height:58px!important}}
 @media(min-width:761px) and (max-height:680px),(min-width:761px) and (max-width:1000px){html.pe-neutro .sb .sbn>img:not([data-pe-aj]){width:142px!important;height:52px!important}}
 @media(max-width:760px){html.pe-neutro .mtop-l:not([data-pe-aj]){width:92px;max-width:none;height:34px;object-fit:cover;object-position:center}}
-/* Oliver predeterminado: en computador y en tableta en horizontal. En tableta en vertical y celular no se muestra; las imágenes propias y la cuenta de La Profe Laury no cambian */
-@media(hover:none) and (pointer:coarse) and (orientation:portrait){html.pe-neutro .sb .mas:not([data-pe-aj]){display:none!important}}
+/* Oliver predeterminado: en computador y en tableta en horizontal. En tableta en vertical y celular no se muestra; las imágenes propias no cambian */
+@media(hover:none) and (pointer:coarse) and (orientation:portrait){.sb .mas:not([data-pe-aj]){display:none!important}}
 /* Imagen propia del profesor en el lugar de Oliver: conserva su presentación (sin recorte inferior en pantallas bajas) */
 @media(min-width:761px){.sb .mas[data-pe-aj]{max-height:340px!important}}
 @media(min-width:761px) and (max-height:860px){.sb .mas[data-pe-aj]{margin-bottom:0!important}}
@@ -84,6 +87,20 @@ html.pe-neutro .ae-logo .ses-logo:not([data-pe-aj]){width:160px;height:62px;obje
 .th-nom{flex:1 1 0;min-width:0;border-radius:8px;outline-offset:2px}.ses-s .th-nom{flex-basis:140px}
 .th-nom:focus-visible{outline:3px solid #b98be0}
 .th-nom:focus::after{content:attr(title);position:absolute;z-index:5;left:8px;right:8px;bottom:calc(100% - 4px);padding:8px 12px;border-radius:12px;background:#3b0f5f;color:#fff;font-weight:700;font-size:14px;line-height:1.35;overflow-wrap:anywhere;box-shadow:0 6px 18px #3b0f5f40}
+/* Inicio del estudiante: el alto del banner depende de la imagen de cada profesor; si el contenido queda más bajo que la barra
+   lateral, las tarjetas crecen hasta su borde inferior en vez de dejar una franja vacía. Si es más alto, no cambia nada. */
+@media(min-width:761px){.ae-lay.ae-fit>.ae-col{align-self:stretch;display:flex;flex-direction:column}.ae-lay.ae-fit>.ae-col>*{flex:none}.ae-lay.ae-fit>.ae-col>.in-grid{flex:1 0 auto}}
+/* Celular: el menú del estudiante va arriba en una sola columna; no se queda fijo, porque pasaba por detrás de las tarjetas al bajar */
+@media(max-width:620px){.ae-navw{position:static}}
+/* El estudiante no tiene la barra inferior de profesores: no se le reserva ese espacio */
+@media(max-width:760px){.main:has(.ae-logo){padding-bottom:calc(28px + env(safe-area-inset-bottom))}}
+/* «Mi progreso» (Mis clases del estudiante): una fila baja; en pantallas estrechas el título va arriba y en celular se apila */
+.ae-pr{display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(180px,1fr);gap:8px 28px;align-items:center;padding:12px 20px;background:linear-gradient(135deg,#fff7fb,#f3e8ff)}
+.ae-pr-t{display:flex;align-items:center;gap:12px}.ae-pr h2{margin:0!important}.ae-pr .pill{white-space:nowrap}
+.ae-pr-c{min-width:0;overflow-wrap:anywhere;line-height:1.35}.ae-pr-c small{display:block;font-weight:800;color:#7a5a9a}
+.ae-pr .bar{height:8px;margin:5px 0 0!important}
+@media(max-width:1000px){.ae-pr{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}.ae-pr-t{grid-column:1/-1}}
+@media(max-width:480px){.ae-pr{grid-template-columns:minmax(0,1fr);padding:12px 16px}.ae-pr-t{justify-content:space-between}}
 /* Biblioteca de clases: encabezado y botón para organizar categorías */
 .cl-cats{align-items:center;gap:10px;margin:4px 0 12px;flex-wrap:wrap}.cl-cats h2{margin:0}.cl-cats-ed{margin-left:auto}
 /* Ilustraciones de categoría (public/ilus) en el lugar del planeta */
