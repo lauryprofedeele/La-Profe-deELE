@@ -17,7 +17,7 @@ export default function Editor({ ranura, identidad, onGuardar, onCerrar }: Props
   const guardar = async (cambio: AjusteImg | null | string | undefined) => {
     setOcupado(true); setError('');
     try {
-      const nueva: Identidad = { imgs: { ...identidad.imgs }, textos: { ...identidad.textos } };
+      const nueva: Identidad = { ...identidad, imgs: { ...identidad.imgs }, textos: { ...identidad.textos } };
       if (ranura.tipo === 'texto') { if (cambio) nueva.textos!.nombre = cambio as string; else delete nueva.textos!.nombre; }
       else if (cambio) nueva.imgs![ranura.clave] = cambio as AjusteImg; else delete nueva.imgs![ranura.clave];
       await onGuardar(nueva); onCerrar();
@@ -77,8 +77,8 @@ export default function Editor({ ranura, identidad, onGuardar, onCerrar }: Props
             {error && <p className="err">{error}</p>}
             <div className="pe-botones">
               <button className="btn" disabled={ocupado || !url} onClick={() => guardar({ url, ajuste, pos: `${pos[0]}% ${pos[1]}%` })}>Guardar</button>
-              <button className="btn sec" disabled={ocupado} onClick={() => guardar({ oculto: true })}>Quitar</button>
-              <button className="btn sec" disabled={ocupado || !previa} onClick={() => guardar(null)}>Restaurar original</button>
+              {!ranura.predeterminado && <button className="btn sec" disabled={ocupado} onClick={() => guardar({ oculto: true })}>Quitar</button>}
+              <button className="btn sec" disabled={ocupado || !previa} onClick={() => guardar(null)}>{ranura.predeterminado ? 'Volver al predeterminado' : 'Restaurar original'}</button>
               <button className="btn sec" disabled={ocupado} onClick={onCerrar}>Cancelar</button>
             </div>
           </>

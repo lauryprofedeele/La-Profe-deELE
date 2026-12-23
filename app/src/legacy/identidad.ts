@@ -6,11 +6,13 @@
 //   (sección `identidad` en la nube, solo suya). Los lápices aparecen en el modo «Personalizar».
 // No modifica legacy/: actúa sobre el documento del iframe y se puede retirar quitando la llamada.
 
+import { BANNER_INICIO, bannerPredeterminado, type VersionInicio } from './banners';
+
 export type CfgVisual = { marca?: string; pub?: string; name?: string; photo?: string };
 export type AjusteImg = { url?: string; oculto?: boolean; ajuste?: 'cover' | 'contain'; pos?: string };
-export type Identidad = { imgs?: Record<string, AjusteImg>; textos?: { nombre?: string } };
+export type Identidad = { imgs?: Record<string, AjusteImg>; textos?: { nombre?: string }; /** Banner de Inicio de Aularys elegido (todos los planes). */ inicio?: VersionInicio };
 export type Ranura =
-  | { tipo: 'img'; clave: string; etiqueta: string; actual: string; forma: 'img' | 'avatar' }
+  | { tipo: 'img'; clave: string; etiqueta: string; actual: string; forma: 'img' | 'avatar'; /** Al quitar la imagen propia vuelve el banner de Aularys. */ predeterminado?: boolean }
   | { tipo: 'texto'; clave: 'nombre'; etiqueta: string; valor: string };
 
 /** Imágenes personales de La Profe Laury dentro de legacy/assets (por fragmento del nombre). */
@@ -24,12 +26,23 @@ const MARCA_PERSONAL = 'La Profe Laury';
 const ETIQUETAS: Record<string, string> = {
   [LOGO]: 'Logo', efe73419: 'Gato astronauta', dfd31e02: 'Ilustración de acceso', '8eeaf0fe': 'Ilustración de «Hoy tienes»',
   '4812b0ea': 'Banner de frase', '7b368d87': 'Ilustración de lista vacía', f49ba286: 'Ilustración', b9a1f859: 'Ilustración del panel',
-  a205e88c: 'Banner de Aula', cf379f68: 'Banner', 'blob-aaa026c5': 'Banner de Inicio', avatar: 'Foto del menú',
+  a205e88c: 'Banner de Aula', cf379f68: 'Banner del aula del estudiante', 'blob-aaa026c5': 'Banner de Inicio', 'blob-fb7e1c4d': 'Banner de Clases',
+  'blob-70bb88f6': 'Banner de Estudiantes', 'blob-00af2218': 'Banner de Editar estudiante', 'blob-3ddc1971': 'Banner de Scripts',
+  'blob-5fe1ae9f': 'Banner de Editar scripts', 'blob-6524ac86': 'Banner de Búsqueda', 'blob-23f35c93': 'Banner de Ajustes', avatar: 'Foto del menú',
 };
 
 const CSS = PERSONALES.map((p) => `[style*="${p}"]{background-image:none!important}`).join('')
   + '.pl:not(.pl-ilu){background-image:none!important}';
-const CSS_EDITOR = `.pe-oculta{display:none!important}
+const CSS_EDITOR = `/* Banner de Aularys: siempre entero (sin deformar ni recortar); si sobra ancho, el mismo banner difuminado detrás. */
+.ban:has(>img.pe-pred){position:relative;isolation:isolate;aspect-ratio:auto!important;max-height:none!important;background:#33207f}
+.ban:has(>img.pe-pred)::before{content:'';position:absolute;inset:-24px;z-index:-1;background:var(--bi) center/cover;filter:blur(16px)}
+.ban>img.pe-pred{width:100%!important;height:auto!important;max-height:max(150px,34vh)!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:50% 50%!important}
+html:not(.pe-editando) .ban:has(>img.pe-oculta){display:none!important}
+.pe-inicio{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#fffffff0;color:#5b1f8e;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 10px #3b0f5f40}
+.pe-inicio svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pe-inicio:hover{background:#fff;color:#43106b}.pe-inicio:focus-visible{outline:3px solid #c49cf3;outline-offset:2px}
+@media(max-width:760px){.pe-inicio{width:40px;padding:0;justify-content:center;right:6px;bottom:6px;opacity:.92}.pe-inicio span{display:none}}
+.pe-oculta{display:none!important}
 html.pe-editando .pe-oculta{display:revert!important;opacity:.35;outline:2px dashed #5b1f8e}
 html.pe-editando .pe-oculta.pe-fija{display:none!important}
 #pe-lapices{position:fixed;inset:0;pointer-events:none;z-index:2147483647}
@@ -55,6 +68,10 @@ type Opciones = {
   /** Nombre de usuario de la cuenta: es el nombre que muestra la barra de sesión del panel ('' = marca). */
   usuario?: () => string;
   cfg: () => CfgVisual | undefined; identidad: () => Identidad; onEditar: (r: Ranura) => void;
+  /** ¿El plan permite imágenes propias en los banners? Si no, se ven los de Aularys (las propias se conservan guardadas). */
+  bannersPropios?: () => boolean;
+  /** Abre el selector del banner de Inicio (todos los planes). */
+  onBannerInicio?: () => void;
   /** Qué se puede editar (p. ej. en la vista de estudiante: solo el logo y los banners). */
   editable?: (r: Ranura) => boolean;
 };
@@ -91,23 +108,31 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
       if (img.dataset.peSet !== actual) { delete img.dataset.peSet; if (claveDe(actual)) img.dataset.peOrig = actual!; else delete img.dataset.peOrig; }
       const orig = img.dataset.peOrig; if (!orig) continue;
       const k = claveDe(orig)!; img.dataset.peClave = k;
-      const a = imgs[k];
+      const pred = neutro ? bannerPredeterminado(k, id.inicio) : null;
+      let a: AjusteImg | undefined = imgs[k];
+      if (pred && (!a?.url || op.bannersPropios?.() === false)) a = undefined;
       let src = orig, ocultar = false;
       if (a?.url) src = a.url;
+      else if (pred) src = pred.src;
       else if (a?.oculto) ocultar = true;
       else if (neutro && k === LOGO) src = LOGO_NEUTRO;
       else if (neutro && esPersonal(k, orig)) ocultar = true;
       if (actual !== src) { img.dataset.peSet = src; img.setAttribute('src', src); } else if (src !== orig) img.dataset.peSet = src;
       if (k === LOGO && src !== orig) img.alt = 'Logo';
+      const conPred = !!pred && !a;
+      img.classList.toggle('pe-pred', conPred);
+      if (conPred) { if (img.srcset !== pred.srcset) { img.sizes = '(max-width: 760px) 100vw, 85vw'; img.srcset = pred.srcset; } img.alt = pred.alt; }
+      else if (img.hasAttribute('srcset')) { img.removeAttribute('srcset'); img.removeAttribute('sizes'); }
+      if (img.parentElement?.classList.contains('ban')) botonInicio(img.parentElement, conPred && k === BANNER_INICIO && !!op.onBannerInicio);
       if (a?.url) { img.style.objectFit = a.ajuste || 'cover'; img.style.objectPosition = a.pos || '50% 50%'; img.dataset.peAj = '1'; }
       else if (img.dataset.peAj) { img.style.objectFit = ''; img.style.objectPosition = ''; delete img.dataset.peAj; }
       img.classList.toggle('pe-oculta', ocultar);
       // Lo que no se puede editar aquí (p. ej. en la vista de estudiante) sigue oculto también al personalizar.
       img.classList.toggle('pe-fija', ocultar && !!op.editable && !op.editable({ tipo: 'img', clave: k, etiqueta: '', actual: '', forma: 'img' }));
       // Fondo difuminado de los banners (variable --bi en el contenedor).
-      const cont = img.parentElement?.closest<HTMLElement>('[style*="--bi"]');
+      const cont = img.parentElement?.closest<HTMLElement>('[style*="--bi"], .ban');
       if (cont) {
-        if (a?.url || ocultar) { cont.style.setProperty('--bi', a?.url ? `url("${a.url}")` : 'none'); cont.dataset.peBi = '1'; }
+        if (a?.url || ocultar || conPred) { cont.style.setProperty('--bi', a?.url ? `url("${a.url}")` : conPred ? `url("${pred.chico}")` : 'none'); cont.dataset.peBi = '1'; }
         else if (cont.dataset.peBi) { cont.style.setProperty('--bi', `url(${orig})`); delete cont.dataset.peBi; }
       }
     }
@@ -146,6 +171,18 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
     if (editando) colocarLapices();
   };
 
+  // ---- Botón «Cambiar banner» de Inicio ----
+  const botonInicio = (ban: HTMLElement, si: boolean) => {
+    const ya = ban.querySelector('.pe-inicio');
+    if (!si) { ya?.remove(); return; }
+    if (ya) return;
+    const b = doc.createElement('button'); b.type = 'button'; b.className = 'pe-inicio';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Cambiar banner</span>';
+    b.title = 'Cambiar el banner de Inicio'; b.setAttribute('aria-label', b.title);
+    b.onclick = () => op.onBannerInicio?.();
+    ban.appendChild(b);
+  };
+
   // ---- Lápices ----
   const colocarLapices = () => {
     const objetivos: { el: Element; r: Ranura }[] = [];
@@ -153,7 +190,7 @@ export function vigilarIdentidad(doc: Document, op: Opciones) {
     for (const el of doc.querySelectorAll<HTMLElement>('[data-pe-clave]')) {
       const k = el.dataset.peClave!;
       const forma = el.tagName === 'IMG' ? 'img' : 'avatar';
-      objetivos.push({ el, r: { tipo: 'img', clave: k, etiqueta: etiquetaDe(k), actual: el.tagName === 'IMG' && !el.classList.contains('pe-oculta') ? el.getAttribute('src') || '' : '', forma } });
+      objetivos.push({ el, r: { tipo: 'img', clave: k, etiqueta: etiquetaDe(k), actual: el.tagName === 'IMG' && !el.classList.contains('pe-oculta') ? el.getAttribute('src') || '' : '', forma, predeterminado: !esCuentaLaury(op.cfg()) && !!bannerPredeterminado(k) } });
     }
     // El nombre y la foto del profesor no tienen lápiz: se cambian solo en Ajustes › Perfil y cuenta.
     const vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;

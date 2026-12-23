@@ -1,0 +1,28 @@
+/**
+ * Banners predeterminados de Aularys: los mismos para todas las cuentas y planes. Son solo la alternativa cuando el
+ * profesor no tiene una imagen propia; nunca se escriben en sus datos. La cuenta de La Profe Laury conserva los suyos.
+ * Clave = ranura de la app original (ver `claveDe` en identidad.ts). Archivos en public/banners (2000 y 1000 px).
+ */
+export type VersionInicio = '1' | '2';
+const PRED: Record<string, [archivo: string, alt: string]> = {
+  'blob-aaa026c5': ['inicio', 'Bienvenido a tu espacio de enseñanza'],
+  a205e88c: ['aula', 'Aula'],
+  cf379f68: ['aula', 'Aula'], // Aula del estudiante (cada profesor Pro Plus puede cambiarlo desde la vista de estudiante)
+  'blob-fb7e1c4d': ['clases', 'Clases'],
+  'blob-70bb88f6': ['estudiantes', 'Estudiantes'],
+  'blob-00af2218': ['editar-estudiante', 'Editar estudiante'],
+  'blob-3ddc1971': ['scripts', 'Scripts'],
+  'blob-5fe1ae9f': ['editar-scripts', 'Editar scripts'],
+  'blob-6524ac86': ['busqueda', 'Búsqueda'],
+  'blob-23f35c93': ['ajustes', 'Ajustes del perfil'],
+};
+export const BANNER_INICIO = 'blob-aaa026c5';
+export const VERSIONES_INICIO: { id: VersionInicio; nombre: string; archivo: string }[] = [
+  { id: '1', nombre: 'Con los gatitos', archivo: 'inicio' }, { id: '2', nombre: 'Escritorio', archivo: 'inicio2' },
+];
+
+export function bannerPredeterminado(clave: string, inicio?: VersionInicio) {
+  const p = PRED[clave]; if (!p) return null;
+  const n = clave === BANNER_INICIO && inicio === '2' ? 'inicio2' : p[0];
+  return { src: `/banners/${n}.webp`, chico: `/banners/${n}-1000.webp`, srcset: `/banners/${n}-1000.webp 1000w, /banners/${n}.webp 2000w`, alt: p[1] };
+}

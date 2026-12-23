@@ -17,7 +17,10 @@ import type { GestorContrasena } from '../acceso/contrasena';
 import { urlAbsoluta } from '../config/sitio';
 import { construirRuta, type Area } from '../rutas/rutas';
 import type { GestorEstudiantes } from '../acceso/estudiantes';
-import { esRanuraPanel, type GestorPanel, type PanelEstudiante, type PlanEfectivo } from '../acceso/membresia';
+import AvisoPlan, { Candado, FUNCION, VerPlanes, type Funcion } from '../acceso/AvisoPlan';
+import { vigilarBloqueos } from './bloqueos';
+import SelectorInicio from './SelectorInicio';
+import { esRanuraPanel, puede, type Membresia, type Permiso, type GestorPanel, type PanelEstudiante, type PlanEfectivo } from '../acceso/membresia';
 
 /** Espacio de la sesión: identificador URL del profesor y área (panel de profesor o de estudiante). */
 export interface Espacio {
@@ -32,6 +35,8 @@ export interface Espacio {
   estudiantes?: GestorEstudiantes;
   /** Aula de un estudiante: solo lectura, sin personalizar ni guardar. */
   soloLectura?: boolean;
+  /** Membresía del profesor: lo que su plan no incluye se ve bloqueado. Sin ella no se limita nada (modo local, aula de estudiante). */
+  membresia?: Membresia | null;
   /** Panel de la profesora: abre la vista de estudiante (con su estudiante de demostración). */
   onVistaEstudiante?: () => void;
   /** Vista de estudiante de la profesora: datos de demostración, sin guardar nada; en Pro Plus edita logo y banners. */
@@ -63,6 +68,13 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
   const [menuCat, setMenuCat] = useState<MenuCat | null>(null);
   const [editCat, setEditCat] = useState<MenuCat | null>(null);
   const [cats, setCats] = useState<{ lista: Categoria[]; uso: Record<string, number>; propios: boolean; guardar: (c: Categoria[]) => void } | null>(null);
+  // Plan: función bloqueada que se acaba de pulsar y sección bloqueada en pantalla.
+  const tiene = (p: Permiso) => espacio.membresia === undefined || puede(espacio.membresia, p);
+  const [avisoPlan, setAvisoPlan] = useState<Funcion | null>(null);
+  const [cerrada, setCerrada] = useState<Permiso | null>(null);
+  const [selInicio, setSelInicio] = useState(false);
+  const bloqueos = useRef<ReturnType<typeof vigilarBloqueos> | null>(null);
+  if (!bloqueos.current) bloqueos.current = vigilarBloqueos({ tiene, onVista: setCerrada, onPulsar: setAvisoPlan });
   const usuarioRef = useRef(usuario); usuarioRef.current = usuario;
   const slugRef = useRef(slug); slugRef.current = slug;
   const legado = useRef<{ setState(x: object): void } | null>(null);
@@ -84,12 +96,18 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
     const w = window as unknown as { thRuta?: object };
     w.thRuta = {
       listo: (a: never) => { legado.current = a; sync.listo(a); },
-      cambio: (a: never) => sync.cambio(a),
+      cambio: (a: never) => { sync.cambio(a); bloqueos.current?.revisar((a as { state?: { view?: string } }).state?.view); },
       texto: () => urlAbsoluta('/' + slugRef.current).replace(/^https?:\/\//, ''),
       editar: () => { if (espacio.cambiarSlug) setEditRuta(true); },
       reescribir: () => sync.reescribir(),
       /** Dirección propia de un estudiante (la que muestra y copia «Compartir aula»). */
       enlaceEstudiante: (sid: string) => urlAbsoluta(construirRuta(slugRef.current, ['estudiante', sid, 'inicio'])),
+    };
+    // Avisos de plan dentro de la app original (parche-planes.mjs).
+    const wp = window as unknown as { thPlan?: object };
+    wp.thPlan = {
+      falta: (p: Permiso) => { if (tiene(p)) return false; setAvisoPlan(p); return true; },
+      lleno: (n: number) => { const max = espacio.membresia?.permisos?.estudiantes_max; if (max == null || n < max) return false; setAvisoPlan('estudiantes_max'); return true; },
     };
     // Ajustes › Perfil › «Nombre de usuario» (parche-acceso.mjs).
     const wa = window as unknown as { thAcceso?: object };
@@ -103,7 +121,8 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
       entrar: () => urlAbsoluta(construirRuta(slugRef.current, ['entrar'])),
       copiar: copiarTexto,
       // Ficha › Acceso: antes de cada operación se guardan los cambios pendientes (p. ej. el estudiante recién creado).
-      estudiantes: espacio.estudiantes ? conGuardado(espacio.estudiantes, () => puente.current?.flush()) : undefined,
+      estudiantes: espacio.estudiantes ? conGuardado(tiene('cuentas_estudiantes') ? espacio.estudiantes
+        : { ...espacio.estudiantes, crear: async () => { setAvisoPlan('cuentas_estudiantes'); throw new Error('membresia'); } }, () => puente.current?.flush()) : undefined,
     };
     // Clases › «Organizar categorías» (parche-categorias.mjs): solo en el panel propio de la profesora.
     const wc = window as unknown as { thCategorias?: object };
@@ -111,8 +130,8 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
     else delete wc.thCategorias;
     const ws = window as unknown as { thSoloLectura?: boolean };
     ws.thSoloLectura = !!espacio.soloLectura;
-    return () => { sync.detener(); delete w.thRuta; delete wa.thAcceso; delete wc.thCategorias; delete ws.thSoloLectura; };
-  }, [espacio.vistaPrevia, espacio.area, espacio.cambiarSlug, espacio.cambiarUsuario, espacio.contrasena, espacio.apariencia, espacio.estudiantes, espacio.soloLectura]);
+    return () => { sync.detener(); delete w.thRuta; delete wp.thPlan; delete wa.thAcceso; delete wc.thCategorias; delete ws.thSoloLectura; };
+  }, [espacio.vistaPrevia, espacio.area, espacio.cambiarSlug, espacio.cambiarUsuario, espacio.contrasena, espacio.apariencia, espacio.estudiantes, espacio.soloLectura, espacio.membresia]);
 
   useEffect(() => {
     let vivo = true;
@@ -121,6 +140,7 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
       onLogout: async () => { await puente.current?.flush(); await onSalir(); },
       cuentas: espacio.estudiantes ? () => espacio.estudiantes!.listar() : undefined,
       soloLectura: espacio.soloLectura,
+      onLimite: () => vivo && setAvisoPlan('estudiantes_max'),
     }).then((p) => { puente.current = p; if (vivo) setListo(true); })
       .catch((e) => vivo && setFallo(String(e?.message ?? e)));
     return () => { vivo = false; control.current?.detener(); if (pie.current) clearInterval(pie.current); document.documentElement.style.removeProperty('--pie'); };
@@ -145,11 +165,12 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
     medir();
     pie.current = window.setInterval(medir, 400);
   };
-  const alternar = () => { const si = !editando; setEditando(si); setAbiertos(false); control.current?.editar(si); };
+  const personalizable = !!espacio.vistaPrevia || tiene('personalizar_espacio');
+  const alternar = () => { if (!personalizable) { setAbiertos(false); setAvisoPlan('personalizar_espacio'); return; } const si = !editando; setEditando(si); setAbiertos(false); control.current?.editar(si); };
   const vista = espacio.vistaPrevia;
   const puedePersonalizar = vista ? !!vista.panel : !espacio.soloLectura;
   // Antes de pasar a la vista de estudiante se guarda todo lo pendiente del panel de la profesora.
-  const abrirVista = async () => { try { await puente.current?.flush(); } finally { espacio.onVistaEstudiante?.(); } };
+  const abrirVista = async () => { if (!tiene('vista_estudiante')) { setAvisoPlan('vista_estudiante'); return; } try { await puente.current?.flush(); } finally { espacio.onVistaEstudiante?.(); } };
   return (
     <>
       <iframe className="legacy" src="/legacy/Main.dc.html" title="Aularys"
@@ -159,9 +180,13 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
           control.current = vigilarIdentidad(d, {
             usuario: () => (espacio.soloLectura || vista ? '' : usuarioRef.current),
             cfg: () => puente.current?.cfg(), identidad: () => puente.current?.identidad() || {}, onEditar: setRanura,
+            bannersPropios: () => tiene('personalizar_espacio'),
+            onBannerInicio: vista || espacio.soloLectura ? undefined : () => setSelInicio(true),
             editable: vista ? (r) => r.tipo === 'img' && esRanuraPanel(r.clave) : undefined,
           });
           if (editando) control.current.editar(true);
+          bloqueos.current!.documento(d);
+          bloqueos.current!.revisar((legado.current as unknown as { state?: { view?: string } } | null)?.state?.view);
           vigilarPie(e.currentTarget);
         }} />
       {(puedePersonalizar || espacio.onVistaEstudiante) && (
@@ -174,18 +199,26 @@ export default function LegacyApp({ nube, onSalir, espacio }: { nube: Nube; onSa
           </button>
           <div className="pe-ctrl">
           {espacio.onVistaEstudiante && (
-            <button type="button" className="pe-vista" onClick={() => { setAbiertos(false); abrirVista(); }}
+            <button type="button" className={`pe-vista ${tiene('vista_estudiante') ? '' : 'pl-gris'}`} onClick={() => { setAbiertos(false); abrirVista(); }}
               title="Vista de estudiante: previsualiza tu aula como la ven tus estudiantes" aria-label="Vista de estudiante: previsualizar el panel del estudiante">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>
             </button>
           )}
-          {puedePersonalizar && <button type="button" className={`pe-boton ${editando ? 'pe-activo' : ''}`} onClick={alternar}
+          {puedePersonalizar && <button type="button" className={`pe-boton ${editando ? 'pe-activo' : ''} ${personalizable ? '' : 'pl-gris'}`} onClick={alternar}
             title={editando ? 'Terminar de personalizar' : vista ? 'Personalizar el panel de tus estudiantes' : 'Personalizar'}
             aria-label={editando ? 'Terminar de personalizar' : vista ? 'Personalizar el panel de tus estudiantes' : 'Personalizar'} aria-pressed={editando}>
             {editando ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : <Lapiz />}
           </button>}
           </div>
         </div>
+      )}
+      {cerrada && !avisoPlan && (
+        <div className="pl-barra" role="status"><Candado /><span><b>{FUNCION[cerrada].titulo}</b> está incluido en los planes Pro y Pro Plus.</span><VerPlanes /></div>
+      )}
+      {avisoPlan && <AvisoPlan funcion={avisoPlan} onCerrar={() => setAvisoPlan(null)} />}
+      {selInicio && puente.current && (
+        <SelectorInicio actual={puente.current.identidad().inicio || '1'} onCerrar={() => setSelInicio(false)}
+          onElegir={async (v) => { await puente.current!.guardarIdentidad({ ...puente.current!.identidad(), inicio: v }); control.current?.refrescar(); }} />
       )}
       {editando && !ranura && <div className="pe-aviso">Pulsa un lápiz <Lapiz /> para cambiar {vista ? 'el logo o un banner de tus estudiantes' : 'esa imagen o texto'}</div>}
       {vista && (

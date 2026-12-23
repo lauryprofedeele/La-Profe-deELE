@@ -11,7 +11,7 @@ import { RESERVADOS, construirRuta, leerRuta, slugValido, sugerirSlug } from './
 import { usuarioValido } from './acceso/usuario';
 import { nubeEstudiante, nubeLocal, nubeSupabase, type Nube } from './legacy/store';
 import { gestorEstudiantesLocal, type GestorEstudiantes } from './acceso/estudiantes';
-import { cargarMembresia, conPanel, diasDePrueba, gestorPanel, puede, type Membresia, type PanelEstudiante } from './acceso/membresia';
+import { cargarMembresia, conPanel, diasDePrueba, gestorPanel, type Membresia, type PlanEfectivo, type PanelEstudiante } from './acceso/membresia';
 import type { Identidad } from './legacy/identidad';
 
 /** La pantalla de acceso usa la apariencia del profesor cuyo identificador está en la dirección (o la predeterminada). */
@@ -167,7 +167,7 @@ function ConNube({ session }: { session: Session }) {
     if (r.resto[0] === 'estudiante' && r.resto[1] === DEMO) history.replaceState(null, '', construirRuta(perfil.slug, ['inicio']));
     fijarDireccion(perfil.slug);
     return {
-      onVistaEstudiante: puede(perfil.membresia, 'vista_estudiante') ? abrirVista : undefined,
+      onVistaEstudiante: abrirVista, membresia: perfil.membresia ?? null,
       slug: perfil.slug, area: 'profe',
       disponible: async (s) => { const r = await supabase!.rpc('slug_disponible', { s }); if (r.error) throw r.error; return !!r.data; },
       cambiarSlug: async (s) => { const r = await supabase!.rpc('cambiar_slug', { s }); if (r.error) throw r.error; return r.data as string; },
@@ -267,6 +267,15 @@ function ModoLocalEstudiante({ secciones }: { secciones: Record<string, unknown>
   return <LegacyApp nube={nube} onSalir={salir} espacio={espacio} />;
 }
 
+/** Desarrollo sin nube: plan simulado con localStorage 'th-plan-local' = free | pro | pro_plus (sin él, sin límites). */
+function membresiaLocal(): Membresia | undefined {
+  const p = localStorage.getItem('th-plan-local') as PlanEfectivo | null;
+  if (!p) return undefined;
+  const pro = p !== 'free', plus = p === 'pro_plus';
+  return { plan: p === 'free' ? 'prueba' : p, efectivo: p, prueba_hasta: null, en_prueba: false, solicitada: null, ahora: new Date().toISOString(),
+    permisos: { estudiantes_max: pro ? null : 5, clases: true, calendario: true, scripts: pro, aula: pro, pizarra: pro ? 'completa' : 'basica', cuentas_estudiantes: pro, vista_estudiante: pro, personalizar_espacio: plus, panel_estudiante: plus } };
+}
+
 function ModoLocalProfe() {
   const nube = useMemo(() => nubeLocal(), []);
   const salir = useCallback(() => location.reload(), []);
@@ -283,6 +292,7 @@ function ModoLocalProfe() {
       cambiarUsuario: async (u) => { if (!usuarioValido(u)) throw new Error('formato'); localStorage.setItem('th-usuario-local', u); return u; },
       apariencia: gestorAparienciaLocal(),
       estudiantes: gestorEstudiantesLocal(),
+      membresia: membresiaLocal(),
     };
   }, []);
   return <LegacyApp nube={nube} onSalir={salir} espacio={espacio} />;

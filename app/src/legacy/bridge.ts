@@ -54,6 +54,8 @@ export async function iniciarPuente(nube: Nube, opciones: {
   cuentas?: () => Promise<CuentaEstudiante[]>;
   /** Aula de un estudiante: solo lectura, nada se guarda. */
   soloLectura?: boolean;
+  /** El servidor rechazó añadir estudiantes: el plan no admite más. */
+  onLimite?: () => void;
 }) {
   const secciones = await nube.cargarSecciones();
   // Cuenta nueva (sin datos): estado inicial limpio. Sin esto, la app original carga sus
@@ -100,13 +102,22 @@ export async function iniciarPuente(nube: Nube, opciones: {
   const vaciar = async () => {
     if (ocupado || pendiente == null) return;
     const json = pendiente; pendiente = null; ocupado = true;
+    let limite = false;
     try {
       const s = JSON.parse(json) as Record<string, unknown>, cambios: Record<string, string> = {};
       if (Array.isArray(s.users)) s.users = sinContrasenas(s.users);
       if (s.cfg) cfgActual = s.cfg as typeof cfgActual;
       for (const [k, v] of Object.entries(s)) { const t = JSON.stringify(v); if (t !== undefined && ultimo[k] !== t) cambios[k] = t; }
-      if (Object.keys(cambios).length) { opciones.onEstado('guardando'); await nube.guardarSecciones(cambios); Object.assign(ultimo, cambios); }
-      fallos = 0; opciones.onEstado(pendiente ? 'pendiente' : 'ok');
+      if (Object.keys(cambios).length) { opciones.onEstado('guardando');         try { await nube.guardarSecciones(cambios); } catch (e) {
+          // El plan no admite más estudiantes: se guarda todo lo demás y se avisa (no se reintenta hasta el próximo cambio).
+          if (!cambios.students || !/limite-estudiantes/.test(String((e as Error)?.message ?? e))) throw e;
+          delete cambios.students; limite = true;
+          if (Object.keys(cambios).length) await nube.guardarSecciones(cambios);
+        }
+        Object.assign(ultimo, cambios);
+      }
+      fallos = 0;
+      if (limite) { opciones.onEstado('error', 'limite-estudiantes'); opciones.onLimite?.(); } else opciones.onEstado(pendiente ? 'pendiente' : 'ok');
     } catch (e) {
       fallos++; if (pendiente == null) pendiente = json;
       opciones.onEstado('error', String((e as Error)?.message ?? e));

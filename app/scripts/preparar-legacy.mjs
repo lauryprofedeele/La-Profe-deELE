@@ -13,6 +13,7 @@ import { PARCHES_RUTAS } from './parche-rutas.mjs';
 import { PARCHES_ACCESO, PARCHES_CUENTAS } from './parche-acceso.mjs';
 import { quitarNavegacionGenerica } from './parche-navegacion.mjs';
 import { PARCHES_CATEGORIAS, textosCategorias } from './parche-categorias.mjs';
+import { PARCHES_PLANES } from './parche-planes.mjs';
 import { PARCHES_FECHA, fechasRepetidas } from './parche-fecha.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -77,7 +78,7 @@ const PARCHES = [
 ];
 
 let html = fs.readFileSync(path.join(origen, 'Main.dc.html'), 'utf8');
-for (const [buscar, poner] of [...PARCHES, ...PARCHES_TACTIL, ...PARCHES_TEMPORIZADOR, ...PARCHES_VOLVER, ...PARCHES_SCRIPTS, ...PARCHES_RENDIMIENTO, ...PARCHES_RUTAS, ...PARCHES_ACCESO, ...PARCHES_CUENTAS, ...PARCHES_CATEGORIAS, ...PARCHES_FECHA]) {
+for (const [buscar, poner] of [...PARCHES, ...PARCHES_TACTIL, ...PARCHES_TEMPORIZADOR, ...PARCHES_VOLVER, ...PARCHES_SCRIPTS, ...PARCHES_RENDIMIENTO, ...PARCHES_RUTAS, ...PARCHES_ACCESO, ...PARCHES_CUENTAS, ...PARCHES_CATEGORIAS, ...PARCHES_FECHA, ...PARCHES_PLANES]) {
   const n = html.split(buscar).length - 1;
   if (n !== 1) { console.error(`Parche no aplicable (${n} coincidencias): ${buscar}`); process.exit(1); }
   html = html.replace(buscar, () => poner);
@@ -104,7 +105,7 @@ html = quitarNavegacionGenerica(html);
 html = textosCategorias(html);
 html = fechasRepetidas(html);
 fs.writeFileSync(path.join(destino, 'Main.dc.html'), html);
-console.log(`legacy preparado: ${PARCHES.length + PARCHES_TACTIL.length + PARCHES_TEMPORIZADOR.length + PARCHES_VOLVER.length + PARCHES_SCRIPTS.length + PARCHES_RENDIMIENTO.length + PARCHES_RUTAS.length + PARCHES_ACCESO.length + PARCHES_CUENTAS.length + PARCHES_CATEGORIAS.length + PARCHES_FECHA.length} parches → app/public/legacy/`);
+console.log(`legacy preparado: ${PARCHES.length + PARCHES_TACTIL.length + PARCHES_TEMPORIZADOR.length + PARCHES_VOLVER.length + PARCHES_SCRIPTS.length + PARCHES_RENDIMIENTO.length + PARCHES_RUTAS.length + PARCHES_ACCESO.length + PARCHES_CUENTAS.length + PARCHES_CATEGORIAS.length + PARCHES_FECHA.length + PARCHES_PLANES.length} parches → app/public/legacy/`);
 
 // Versión publicada (para comprobar qué despliegue sirve cada dirección). Sin datos personales.
 const commit = process.env.WORKERS_CI_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || 'local';
